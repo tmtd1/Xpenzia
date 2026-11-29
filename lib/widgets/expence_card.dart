@@ -1,6 +1,6 @@
 import 'package:expenz/models/expence_model.dart';
 import 'package:expenz/utils/colors.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
 class ExpenceCard extends StatelessWidget {
@@ -31,7 +31,7 @@ class ExpenceCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(10),
         boxShadow: [
           BoxShadow(
-            color: Colors.grey.withOpacity(0.4),
+            color: Colors.grey.withValues(alpha: 0.4),
             spreadRadius: 1,
             blurRadius: 10,
             offset: const Offset(0, 1),
@@ -46,7 +46,7 @@ class ExpenceCard extends StatelessWidget {
                 height: 50,
                 width: 50,
                 decoration: BoxDecoration(
-                  color: Colors.grey.withOpacity(0.1),
+                  color: Colors.grey.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Image.asset(

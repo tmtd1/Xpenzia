@@ -1,6 +1,6 @@
 import 'package:expenz/utils/colors.dart';
 import 'package:expenz/utils/constants.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class IncomeExpenceChip extends StatefulWidget {
   final String title;

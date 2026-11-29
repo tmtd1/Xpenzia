@@ -2,7 +2,7 @@ import 'package:expenz/models/expence_model.dart';
 import 'package:expenz/models/income_model.dart';
 import 'package:expenz/utils/colors.dart';
 import 'package:fl_chart/fl_chart.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class Chart extends StatefulWidget {
   final Map<ExpenseCategory, double> expenseCategoryTotals;
@@ -10,11 +10,11 @@ class Chart extends StatefulWidget {
   final bool isExpense;
 
   const Chart({
-    Key? key,
+    super.key,
     required this.expenseCategoryTotals,
     required this.incomeCategoryTotals,
     required this.isExpense,
-  }) : super(key: key);
+  });
 
   @override
   State<Chart> createState() => _ChartState();

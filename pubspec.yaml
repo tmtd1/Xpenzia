@@ -40,6 +40,7 @@ dependencies:
   intl: ^0.20.1
   fl_chart: ^0.70.2
 
+  material_ui: any
 dev_dependencies:
   flutter_test:
     sdk: flutter

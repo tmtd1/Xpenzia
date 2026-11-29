@@ -1,6 +1,6 @@
 import 'package:expenz/utils/colors.dart';
 import 'package:fl_chart/fl_chart.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class LineChartSample extends StatefulWidget {
   const LineChartSample({super.key});
@@ -12,7 +12,7 @@ class LineChartSample extends StatefulWidget {
 class _LineChartSampleState extends State<LineChartSample> {
   List<Color> gradientColors = [
     kMainColor,
-    kMainColor.withOpacity(0.5),
+    kMainColor.withValues(alpha: 0.5),
   ];
 
   @override
@@ -147,7 +147,7 @@ class _LineChartSampleState extends State<LineChartSample> {
             show: true,
             gradient: LinearGradient(
               colors: gradientColors
-                  .map((color) => color.withOpacity(0.3))
+                  .map((color) => color.withValues(alpha: 0.3))
                   .toList(),
             ),
           ),

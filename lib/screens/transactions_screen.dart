@@ -4,7 +4,7 @@ import 'package:expenz/utils/colors.dart';
 import 'package:expenz/utils/constants.dart';
 import 'package:expenz/widgets/expence_card.dart';
 import 'package:expenz/widgets/income_card.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class TransactionsScreen extends StatefulWidget {
   final List<Expense> expensesList;

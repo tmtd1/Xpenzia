@@ -8,7 +8,7 @@ import 'package:expenz/screens/transactions_screen.dart';
 import 'package:expenz/services/expence_services.dart';
 import 'package:expenz/services/income_services.dart';
 import 'package:expenz/utils/colors.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class MainScreen extends StatefulWidget {
   const MainScreen({

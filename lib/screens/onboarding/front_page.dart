@@ -1,5 +1,5 @@
 import 'package:expenz/utils/colors.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class FrontPage extends StatelessWidget {
   const FrontPage({super.key});

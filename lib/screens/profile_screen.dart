@@ -5,10 +5,10 @@ import 'package:expenz/services/user_details_service.dart';
 import 'package:expenz/utils/colors.dart';
 import 'package:expenz/utils/constants.dart';
 import 'package:expenz/widgets/profile_card.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({Key? key});
+  const ProfileScreen({super.key, Key? key});
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -45,7 +45,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 children: [
                   ElevatedButton(
                     style: ButtonStyle(
-                      backgroundColor: MaterialStateProperty.all(kMainColor),
+                      backgroundColor: WidgetStateProperty.all(kMainColor),
                     ),
                     onPressed: () async {
                       // Clear the user details from shared preferences
@@ -74,7 +74,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                   ElevatedButton(
                     style: ButtonStyle(
-                      backgroundColor: MaterialStateProperty.all(kMainColor),
+                      backgroundColor: WidgetStateProperty.all(kMainColor),
                     ),
                     onPressed: () {
                       Navigator.pop(context);

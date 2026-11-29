@@ -5,7 +5,7 @@ import 'package:expenz/utils/constants.dart';
 import 'package:expenz/widgets/expence_card.dart';
 import 'package:expenz/widgets/income_exp_chip.dart';
 import 'package:expenz/widgets/line_chart.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class HomeScreen extends StatefulWidget {
   final List<Expense> expensesList;
@@ -49,7 +49,7 @@ class _HomeScreenState extends State<HomeScreen> {
               Container(
                 height: MediaQuery.of(context).size.width * 0.6,
                 decoration: BoxDecoration(
-                  color: kMainColor.withOpacity(0.15),
+                  color: kMainColor.withValues(alpha: 0.15),
                   borderRadius: const BorderRadius.only(
                     bottomLeft: Radius.circular(30),
                     bottomRight: Radius.circular(30),

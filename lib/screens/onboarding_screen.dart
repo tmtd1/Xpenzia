@@ -4,7 +4,7 @@ import 'package:expenz/screens/onboarding/front_page.dart';
 import 'package:expenz/screens/onboarding/shared_screen.dart';
 import 'package:expenz/utils/colors.dart';
 import 'package:expenz/widgets/custum_button.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:smooth_page_indicator/smooth_page_indicator.dart';
 
 class OnBoardingScreen extends StatefulWidget {

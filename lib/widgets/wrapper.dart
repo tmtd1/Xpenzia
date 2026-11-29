@@ -1,6 +1,6 @@
 import 'package:expenz/screens/main_screen.dart';
 import 'package:expenz/screens/onboarding_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class Wrapper extends StatefulWidget {
   final bool showMainScreen;

@@ -1,6 +1,6 @@
 import 'package:expenz/utils/colors.dart';
 import 'package:expenz/utils/constants.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class CategoryCard extends StatefulWidget {
   final String title;
@@ -41,7 +41,7 @@ class _CategoryCardState extends State<CategoryCard> {
         color: kWhite,
         boxShadow: [
           BoxShadow(
-            color: kBlack.withOpacity(0.1),
+            color: kBlack.withValues(alpha: 0.1),
             blurRadius: 20,
           ),
         ],
@@ -54,7 +54,7 @@ class _CategoryCardState extends State<CategoryCard> {
             children: [
               Container(
                 decoration: BoxDecoration(
-                  color: widget.progressColor.withOpacity(0.2),
+                  color: widget.progressColor.withValues(alpha: 0.2),
                   borderRadius: BorderRadius.circular(100),
                 ),
                 child: Padding(

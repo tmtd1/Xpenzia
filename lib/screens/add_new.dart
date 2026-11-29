@@ -5,7 +5,7 @@ import 'package:expenz/services/income_services.dart';
 import 'package:expenz/utils/colors.dart';
 import 'package:expenz/utils/constants.dart';
 import 'package:expenz/widgets/custum_button.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
 class AddNewScreen extends StatefulWidget {
@@ -144,7 +144,7 @@ class _AddNewScreenState extends State<AddNewScreen> {
                         Text(
                           "How Much?",
                           style: TextStyle(
-                            color: kLightGrey.withOpacity(0.8),
+                            color: kLightGrey.withValues(alpha: 0.8),
                             fontSize: 22,
                             fontWeight: FontWeight.w600,
                           ),
@@ -205,7 +205,7 @@ class _AddNewScreenState extends State<AddNewScreen> {
                                   horizontal: 20,
                                 ),
                               ),
-                              value: _selected == 0
+                              initialValue: _selected == 0
                                   ? _expenceCategory
                                   : _incomeCategory,
                               icon: const Icon(

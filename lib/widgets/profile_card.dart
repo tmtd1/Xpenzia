@@ -1,6 +1,6 @@
 import 'package:expenz/utils/colors.dart';
 import 'package:expenz/utils/constants.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class ProfileCard extends StatelessWidget {
   final IconData icon;
@@ -23,7 +23,7 @@ class ProfileCard extends StatelessWidget {
         color: kWhite,
         boxShadow: [
           BoxShadow(
-            color: Colors.grey.withOpacity(0.2),
+            color: Colors.grey.withValues(alpha: 0.2),
             spreadRadius: 1,
             blurRadius: 5,
             offset: const Offset(0, 3),
@@ -39,7 +39,7 @@ class ProfileCard extends StatelessWidget {
               height: 60,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(10),
-                color: color.withOpacity(0.15),
+                color: color.withValues(alpha: 0.15),
               ),
               child: Icon(
                 icon,
@@ -52,7 +52,7 @@ class ProfileCard extends StatelessWidget {
           Text(
             title,
             style: TextStyle(
-              color: kBlack.withOpacity(0.6),
+              color: kBlack.withValues(alpha: 0.6),
               fontSize: 18,
               fontWeight: FontWeight.w600,
             ),

@@ -4,7 +4,7 @@ import 'package:expenz/utils/colors.dart';
 import 'package:expenz/utils/constants.dart';
 import 'package:expenz/widgets/category_card.dart';
 import 'package:expenz/widgets/pie_chart.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class BudgetScreen extends StatefulWidget {
   final Map<ExpenseCategory, double> expenseCategoryTotals;
@@ -65,7 +65,7 @@ class _BudgetScreenState extends State<BudgetScreen> {
                     color: kWhite,
                     boxShadow: [
                       BoxShadow(
-                        color: kBlack.withOpacity(0.1),
+                        color: kBlack.withValues(alpha: 0.1),
                         blurRadius: 20,
                       ),
                     ],
