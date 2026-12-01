@@ -1,0 +1,54 @@
+{
+  "project_info": {
+    "project_number": "959289474873",
+    "project_id": "xpenzia-2030f",
+    "storage_bucket": "xpenzia-2030f.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:959289474873:android:215e5c71cb560bfacab2e8",
+        "android_client_info": {
+          "package_name": "com.example.expenz"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "959289474873-malh2t9u4akruvfkl964b9vor9tltdvj.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.expenz",
+            "certificate_hash": "dabd122397432628eaa2af1366595e922314b578"
+          }
+        },
+        {
+          "client_id": "959289474873-0b8carjmiaa3p2huqobo46uf66dsk8fm.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAlN01ypMYyfi_hlFgQzdBSD0CTsrw0VNg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "959289474873-0b8carjmiaa3p2huqobo46uf66dsk8fm.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "959289474873-m5utig0sudnfnvjtj8bvv1tgfh91qftp.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.expenz"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

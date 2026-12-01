@@ -21,7 +21,7 @@ class FrontPage extends StatelessWidget {
           ),
           const Center(
             child: Text(
-              "Expenz",
+              "Xpenzia",
               style: TextStyle(
                 fontSize: 40,
                 fontWeight: FontWeight.bold,
