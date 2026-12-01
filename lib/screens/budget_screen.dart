@@ -1,3 +1,4 @@
+
 import 'package:expenz/models/expence_model.dart';
 import 'package:expenz/models/income_model.dart';
 import 'package:expenz/utils/colors.dart';
@@ -23,7 +24,6 @@ class BudgetScreen extends StatefulWidget {
 class _BudgetScreenState extends State<BudgetScreen> {
   int _selected = 0;
 
-  //methode to find the category color from the category
   Color getCategoryColor(dynamic category) {
     if (category is ExpenseCategory) {
       return expenseCategoryColors[category]!;
@@ -38,12 +38,16 @@ class _BudgetScreenState extends State<BudgetScreen> {
         ? widget.expenseCategoryTotals
         : widget.incomeCategoryTotals;
 
+    final totalAmount = data.values.fold<double>(
+      0,
+      (sum, value) => sum + value,
+    );
+
     return Scaffold(
       appBar: AppBar(
         centerTitle: true,
         title: const Text(
           "Financial Report",
-          textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w600,
@@ -57,9 +61,12 @@ class _BudgetScreenState extends State<BudgetScreen> {
             children: [
               Padding(
                 padding: const EdgeInsets.symmetric(
-                    horizontal: kDefalutPadding, vertical: kDefalutPadding / 2),
+                  horizontal: kDefalutPadding,
+                  vertical: kDefalutPadding / 2,
+                ),
                 child: Container(
-                  height: MediaQuery.of(context).size.height * 0.06,
+                  height: 50,
+                  padding: const EdgeInsets.all(4),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(100),
                     color: kWhite,
@@ -71,23 +78,19 @@ class _BudgetScreenState extends State<BudgetScreen> {
                     ],
                   ),
                   child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                     children: [
-                      GestureDetector(
-                        onTap: () {
-                          setState(() {
-                            _selected = 0;
-                          });
-                        },
-                        child: Container(
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(100),
-                            color: _selected == 1 ? kWhite : kRed,
-                          ),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              vertical: 10,
-                              horizontal: 60,
+                      Expanded(
+                        child: GestureDetector(
+                          onTap: () {
+                            setState(() {
+                              _selected = 0;
+                            });
+                          },
+                          child: Container(
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(100),
+                              color: _selected == 0 ? kRed : kWhite,
                             ),
                             child: Text(
                               "Expense",
@@ -100,21 +103,18 @@ class _BudgetScreenState extends State<BudgetScreen> {
                           ),
                         ),
                       ),
-                      GestureDetector(
-                        onTap: () {
-                          setState(() {
-                            _selected = 1;
-                          });
-                        },
-                        child: Container(
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(100),
-                            color: _selected == 0 ? kWhite : kGreen,
-                          ),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              vertical: 10,
-                              horizontal: 60,
+                      Expanded(
+                        child: GestureDetector(
+                          onTap: () {
+                            setState(() {
+                              _selected = 1;
+                            });
+                          },
+                          child: Container(
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(100),
+                              color: _selected == 1 ? kGreen : kWhite,
                             ),
                             child: Text(
                               "Income",
@@ -131,33 +131,35 @@ class _BudgetScreenState extends State<BudgetScreen> {
                   ),
                 ),
               ),
+
               const SizedBox(height: 20),
+
               // Pie chart
               Chart(
                 expenseCategoryTotals: widget.expenseCategoryTotals,
                 incomeCategoryTotals: widget.incomeCategoryTotals,
                 isExpense: _selected == 0,
               ),
-              const SizedBox(height: 50),
+
+              const SizedBox(height: 30),
+
               // List of categories
-              SizedBox(
-                height: MediaQuery.of(context).size.height * 0.3,
-                child: ListView.builder(
-                  scrollDirection: Axis.vertical,
-                  shrinkWrap: true,
-                  itemCount: data.length,
-                  itemBuilder: (context, index) {
-                    final category = data.keys.toList()[index];
-                    final total = data.values.toList()[index];
-                    return CategoryCard(
-                      title: category.name,
-                      amount: total,
-                      totalAmount: data.values.reduce((a, b) => a + b),
-                      progressColor: getCategoryColor(category),
-                      isExpense: _selected == 0,
-                    );
-                  },
-                ),
+              ListView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: data.length,
+                itemBuilder: (context, index) {
+                  final category = data.keys.elementAt(index);
+                  final total = data.values.elementAt(index);
+
+                  return CategoryCard(
+                    title: category.name,
+                    amount: total,
+                    totalAmount: totalAmount,
+                    progressColor: getCategoryColor(category),
+                    isExpense: _selected == 0,
+                  );
+                },
               ),
             ],
           ),
