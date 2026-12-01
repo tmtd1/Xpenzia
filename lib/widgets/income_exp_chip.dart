@@ -1,12 +1,14 @@
+
 import 'package:expenz/utils/colors.dart';
 import 'package:expenz/utils/constants.dart';
 import 'package:flutter/material.dart';
 
-class IncomeExpenceChip extends StatefulWidget {
+class IncomeExpenceChip extends StatelessWidget {
   final String title;
   final double amount;
   final Color bgColor;
   final String imageUrl;
+
   const IncomeExpenceChip({
     super.key,
     required this.title,
@@ -16,62 +18,68 @@ class IncomeExpenceChip extends StatefulWidget {
   });
 
   @override
-  State<IncomeExpenceChip> createState() => _IncomeExpenceChipState();
-}
-
-class _IncomeExpenceChipState extends State<IncomeExpenceChip> {
-  @override
   Widget build(BuildContext context) {
     return Container(
-      width: MediaQuery.of(context).size.width * 0.45,
+      width: double.infinity,
       decoration: BoxDecoration(
-        color: widget.bgColor,
+        color: bgColor,
         borderRadius: BorderRadius.circular(20),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(kDefalutPadding),
-        child: Row(
-          children: [
-            Container(
-              height: MediaQuery.of(context).size.width * 0.15,
-              width: MediaQuery.of(context).size.width * 0.15,
-              decoration: BoxDecoration(
-                color: kWhite,
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Center(
-                child: Image.asset(
-                  widget.imageUrl,
-                  width: 70,
-                ),
-              ),
+      padding: const EdgeInsets.all(kDefalutPadding),
+      child: Row(
+        children: [
+          // Icon container
+          Container(
+            height: 50,
+            width: 50,
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: kWhite,
+              borderRadius: BorderRadius.circular(15),
             ),
-            const SizedBox(
-              width: 10,
+            child: Image.asset(
+              imageUrl,
+              fit: BoxFit.contain,
             ),
-            Column(
+          ),
+
+          const SizedBox(width: 10),
+
+          // Flexible text section
+          Expanded(
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  widget.title,
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 17,
+                    fontSize: 15,
                     color: kWhite,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
-                Text(
-                  "\$${widget.amount.toStringAsFixed(0)}",
-                  style: const TextStyle(
-                    fontSize: 20,
-                    color: kWhite,
-                    fontWeight: FontWeight.bold,
+
+                const SizedBox(height: 4),
+
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    "\$${amount.toStringAsFixed(0)}",
+                    style: const TextStyle(
+                      fontSize: 20,
+                      color: kWhite,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
               ],
-            )
-          ],
-        ),
+            ),
+          ),
+        ],
       ),
     );
   }
