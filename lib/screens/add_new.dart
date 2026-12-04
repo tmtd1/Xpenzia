@@ -1,4 +1,3 @@
-
 import 'package:expenz/models/expence_model.dart';
 import 'package:expenz/models/income_model.dart';
 import 'package:expenz/services/expence_services.dart';
@@ -10,8 +9,8 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 class AddNewScreen extends StatefulWidget {
-  final Function(Expense) addExpense;
-  final Function(Income) addIcome;
+  final Future<bool> Function(Expense) addExpense;
+  final Future<bool> Function(Income) addIcome;
 
   const AddNewScreen({
     super.key,
@@ -26,6 +25,8 @@ class AddNewScreen extends StatefulWidget {
 class _AddNewScreenState extends State<AddNewScreen> {
   int _selected = 0;
 
+  bool _isSaving = false;
+
   ExpenseCategory _expenceCategory = ExpenseCategory.health;
   IncomeCategory _incomeCategory = IncomeCategory.salary;
 
@@ -33,9 +34,13 @@ class _AddNewScreenState extends State<AddNewScreen> {
   DateTime _selectedTime = DateTime.now();
 
   final TextEditingController _titleController = TextEditingController();
+
   final TextEditingController _amountController = TextEditingController();
-  final TextEditingController _descriptionController =
-      TextEditingController();
+
+  final TextEditingController _descriptionController = TextEditingController();
+
+  final ExpenceService _expenseService = ExpenceService();
+  final IncomeServices _incomeService = IncomeServices();
 
   @override
   void dispose() {
@@ -45,18 +50,36 @@ class _AddNewScreenState extends State<AddNewScreen> {
     super.dispose();
   }
 
+  // Clear transaction form
   void _clearFields() {
     _titleController.clear();
     _amountController.clear();
     _descriptionController.clear();
   }
 
-  Widget _buildSelectorButton(String title, int index, Color activeColor) {
+  // Display messages
+  void _showMessage(String message) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+      ),
+    );
+  }
+
+  Widget _buildSelectorButton(
+    String title,
+    int index,
+    Color activeColor,
+  ) {
     final isSelected = _selected == index;
 
     return Expanded(
       child: GestureDetector(
         onTap: () {
+          if (_isSaving) return;
+
           setState(() {
             _selected = index;
             _clearFields();
@@ -64,7 +87,9 @@ class _AddNewScreenState extends State<AddNewScreen> {
         },
         child: Container(
           alignment: Alignment.center,
-          padding: const EdgeInsets.symmetric(vertical: 12),
+          padding: const EdgeInsets.symmetric(
+            vertical: 12,
+          ),
           decoration: BoxDecoration(
             color: isSelected ? activeColor : kWhite,
             borderRadius: BorderRadius.circular(100),
@@ -94,7 +119,7 @@ class _AddNewScreenState extends State<AddNewScreen> {
         Expanded(
           flex: 5,
           child: GestureDetector(
-            onTap: onTap,
+            onTap: _isSaving ? null : onTap,
             child: Container(
               padding: const EdgeInsets.symmetric(
                 horizontal: 12,
@@ -107,7 +132,11 @@ class _AddNewScreenState extends State<AddNewScreen> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(icon, color: kWhite, size: 20),
+                  Icon(
+                    icon,
+                    color: kWhite,
+                    size: 20,
+                  ),
                   const SizedBox(width: 6),
                   Flexible(
                     child: Text(
@@ -145,57 +174,88 @@ class _AddNewScreenState extends State<AddNewScreen> {
     );
   }
 
+  // Add a transaction to Firestore
   Future<void> _addTransaction() async {
-    final amount = double.tryParse(_amountController.text.trim());
+    if (_isSaving) return;
 
-    if (_titleController.text.trim().isEmpty ||
-        amount == null ||
-        amount <= 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please enter a valid title and amount'),
-        ),
+    final String title = _titleController.text.trim();
+
+    final double? amount = double.tryParse(
+      _amountController.text.trim(),
+    );
+
+    final String description = _descriptionController.text.trim();
+
+    // Validate user input
+    if (title.isEmpty || amount == null || !amount.isFinite || amount <= 0) {
+      _showMessage(
+        'Please enter a valid title and amount',
       );
       return;
     }
 
-    if (_selected == 0) {
-      final loadedExpenses =
-          await ExpenceService().loadExpenses();
+    FocusScope.of(context).unfocus();
+
+    setState(() {
+      _isSaving = true;
+    });
+
+    try {
+      bool success;
+
+      if (_selected == 0) {
+        // Generate a unique Firestore expense ID
+        final String expenseId = _expenseService.generateExpenseId();
+
+        final expense = Expense(
+          id: expenseId,
+          title: title,
+          amount: amount,
+          category: _expenceCategory,
+          date: _selectedDate,
+          time: _selectedTime,
+          description: description,
+        );
+
+        success = await widget.addExpense(expense);
+      } else {
+        // Generate a unique Firestore income ID
+        final String incomeId = _incomeService.generateIncomeId();
+
+        final income = Income(
+          id: incomeId,
+          title: title,
+          amount: amount,
+          category: _incomeCategory,
+          date: _selectedDate,
+          time: _selectedTime,
+          description: description,
+        );
+
+        success = await widget.addIcome(income);
+      }
 
       if (!mounted) return;
 
-      final expense = Expense(
-        id: loadedExpenses.length + 1,
-        title: _titleController.text.trim(),
-        amount: amount,
-        category: _expenceCategory,
-        date: _selectedDate,
-        time: _selectedTime,
-        description: _descriptionController.text.trim(),
-      );
-
-      widget.addExpense(expense);
-    } else {
-      final loadedIncome =
-          await IncomeServices().loadIncomes();
+      // Clear the form only after successful saving
+      if (success) {
+        _clearFields();
+      }
+    } catch (e) {
+      debugPrint('Error adding transaction: $e');
 
       if (!mounted) return;
 
-      final income = Income(
-        id: loadedIncome.length + 1,
-        title: _titleController.text.trim(),
-        amount: amount,
-        category: _incomeCategory,
-        date: _selectedDate,
-        time: _selectedTime,
-        description: _descriptionController.text.trim(),
+      _showMessage(
+        'Unable to add transaction. Please try again.',
       );
-
-      widget.addIcome(income);
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSaving = false;
+        });
+      }
     }
-
-    _clearFields();
   }
 
   @override
@@ -211,7 +271,9 @@ class _AddNewScreenState extends State<AddNewScreen> {
             children: [
               // Expense / Income selector
               Padding(
-                padding: const EdgeInsets.all(kDefalutPadding),
+                padding: const EdgeInsets.all(
+                  kDefalutPadding,
+                ),
                 child: Container(
                   padding: const EdgeInsets.all(4),
                   decoration: BoxDecoration(
@@ -220,8 +282,16 @@ class _AddNewScreenState extends State<AddNewScreen> {
                   ),
                   child: Row(
                     children: [
-                      _buildSelectorButton('Expense', 0, kRed),
-                      _buildSelectorButton('Income', 1, kGreen),
+                      _buildSelectorButton(
+                        'Expense',
+                        0,
+                        kRed,
+                      ),
+                      _buildSelectorButton(
+                        'Income',
+                        1,
+                        kGreen,
+                      ),
                     ],
                   ),
                 ),
@@ -247,8 +317,8 @@ class _AddNewScreenState extends State<AddNewScreen> {
                     const SizedBox(height: 10),
                     TextField(
                       controller: _amountController,
-                      keyboardType:
-                          const TextInputType.numberWithOptions(
+                      enabled: !_isSaving,
+                      keyboardType: const TextInputType.numberWithOptions(
                         decimal: true,
                       ),
                       maxLines: 1,
@@ -258,6 +328,8 @@ class _AddNewScreenState extends State<AddNewScreen> {
                         fontWeight: FontWeight.bold,
                       ),
                       decoration: const InputDecoration(
+                        prefixText: 'Rs. ',
+                        prefixStyle: TextStyle(color: kWhite, fontSize: 24),
                         hintText: '0',
                         border: InputBorder.none,
                         hintStyle: TextStyle(
@@ -274,7 +346,9 @@ class _AddNewScreenState extends State<AddNewScreen> {
               // Form section
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.all(kDefalutPadding),
+                padding: const EdgeInsets.all(
+                  kDefalutPadding,
+                ),
                 decoration: const BoxDecoration(
                   color: kWhite,
                   borderRadius: BorderRadius.only(
@@ -288,48 +362,49 @@ class _AddNewScreenState extends State<AddNewScreen> {
                     const SizedBox(height: 10),
 
                     // Category dropdown
-                    DropdownButtonFormField(
+                    DropdownButtonFormField<Object>(
+                      key: ValueKey(_selected),
                       isExpanded: true,
                       decoration: InputDecoration(
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(100),
                         ),
-                        contentPadding:
-                            const EdgeInsets.symmetric(
+                        contentPadding: const EdgeInsets.symmetric(
                           vertical: 15,
                           horizontal: 20,
                         ),
                       ),
-                      value: _selected == 0
-                          ? _expenceCategory
-                          : _incomeCategory,
+                      value:
+                          _selected == 0 ? _expenceCategory : _incomeCategory,
                       icon: const Icon(
                         Icons.arrow_drop_down_circle_outlined,
                       ),
                       items: _selected == 0
                           ? ExpenseCategory.values.map((category) {
-                              return DropdownMenuItem(
+                              return DropdownMenuItem<Object>(
                                 value: category,
                                 child: Text(category.name),
                               );
                             }).toList()
                           : IncomeCategory.values.map((category) {
-                              return DropdownMenuItem(
+                              return DropdownMenuItem<Object>(
                                 value: category,
                                 child: Text(category.name),
                               );
                             }).toList(),
-                      onChanged: (value) {
-                        setState(() {
-                          if (_selected == 0) {
-                            _expenceCategory =
-                                value as ExpenseCategory;
-                          } else {
-                            _incomeCategory =
-                                value as IncomeCategory;
-                          }
-                        });
-                      },
+                      onChanged: _isSaving
+                          ? null
+                          : (value) {
+                              if (value == null) return;
+
+                              setState(() {
+                                if (value is ExpenseCategory) {
+                                  _expenceCategory = value;
+                                } else if (value is IncomeCategory) {
+                                  _incomeCategory = value;
+                                }
+                              });
+                            },
                     ),
 
                     const SizedBox(height: 12),
@@ -337,13 +412,13 @@ class _AddNewScreenState extends State<AddNewScreen> {
                     // Title
                     TextFormField(
                       controller: _titleController,
+                      enabled: !_isSaving,
                       decoration: InputDecoration(
                         hintText: 'Title',
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(100),
                         ),
-                        contentPadding:
-                            const EdgeInsets.symmetric(
+                        contentPadding: const EdgeInsets.symmetric(
                           vertical: 15,
                           horizontal: 20,
                         ),
@@ -355,14 +430,14 @@ class _AddNewScreenState extends State<AddNewScreen> {
                     // Description
                     TextFormField(
                       controller: _descriptionController,
+                      enabled: !_isSaving,
                       maxLines: 2,
                       decoration: InputDecoration(
                         hintText: 'Description',
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(20),
                         ),
-                        contentPadding:
-                            const EdgeInsets.symmetric(
+                        contentPadding: const EdgeInsets.symmetric(
                           vertical: 15,
                           horizontal: 20,
                         ),
@@ -385,18 +460,21 @@ class _AddNewScreenState extends State<AddNewScreen> {
                           lastDate: DateTime(2100),
                         );
 
-                        if (value != null) {
-                          setState(() {
-                            _selectedDate = value;
-                            _selectedTime = DateTime(
-                              value.year,
-                              value.month,
-                              value.day,
-                              _selectedTime.hour,
-                              _selectedTime.minute,
-                            );
-                          });
+                        if (!mounted || value == null) {
+                          return;
                         }
+
+                        setState(() {
+                          _selectedDate = value;
+
+                          _selectedTime = DateTime(
+                            value.year,
+                            value.month,
+                            value.day,
+                            _selectedTime.hour,
+                            _selectedTime.minute,
+                          );
+                        });
                       },
                     ),
 
@@ -416,17 +494,19 @@ class _AddNewScreenState extends State<AddNewScreen> {
                           ),
                         );
 
-                        if (value != null) {
-                          setState(() {
-                            _selectedTime = DateTime(
-                              _selectedDate.year,
-                              _selectedDate.month,
-                              _selectedDate.day,
-                              value.hour,
-                              value.minute,
-                            );
-                          });
+                        if (!mounted || value == null) {
+                          return;
                         }
+
+                        setState(() {
+                          _selectedTime = DateTime(
+                            _selectedDate.year,
+                            _selectedDate.month,
+                            _selectedDate.day,
+                            value.hour,
+                            value.minute,
+                          );
+                        });
                       },
                     ),
 
@@ -439,16 +519,22 @@ class _AddNewScreenState extends State<AddNewScreen> {
 
                     const SizedBox(height: 20),
 
-                    // Add button
+                    // Add transaction button
                     SizedBox(
                       width: double.infinity,
-                      child: GestureDetector(
-                        onTap: _addTransaction,
-                        child: CustumButton(
-                          buttonName: 'Add',
-                          buttonColor: screenColor,
-                        ),
-                      ),
+                      child: _isSaving
+                          ? const Center(
+                              child: CircularProgressIndicator(
+                                color: kMainColor,
+                              ),
+                            )
+                          : GestureDetector(
+                              onTap: _addTransaction,
+                              child: CustumButton(
+                                buttonName: 'Add',
+                                buttonColor: screenColor,
+                              ),
+                            ),
                     ),
 
                     const SizedBox(height: 20),

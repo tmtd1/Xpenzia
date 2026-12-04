@@ -1,6 +1,3 @@
-import 'package:expenz/screens/onboarding_screen.dart';
-import 'package:expenz/services/expence_services.dart';
-import 'package:expenz/services/income_services.dart';
 import 'package:expenz/services/user_details_service.dart';
 import 'package:expenz/utils/colors.dart';
 import 'package:expenz/utils/constants.dart';
@@ -8,7 +5,7 @@ import 'package:expenz/widgets/profile_card.dart';
 import 'package:flutter/material.dart';
 
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({Key? key});
+  const ProfileScreen({super.key});
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -18,12 +15,86 @@ class _ProfileScreenState extends State<ProfileScreen> {
   String username = "";
   String email = "";
 
-  //open scffold messenger for logout
-  void _showBottomSheet(BuildContext context) {
-    showModalBottomSheet(
+  bool _isLoading = true;
+  bool _isLoggingOut = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadUserDetails();
+  }
+
+  // Load user profile from Firestore
+  Future<void> _loadUserDetails() async {
+    try {
+      final userDetails = await UserService.getUserDetails();
+
+      if (!mounted) return;
+
+      setState(() {
+        username = userDetails['username'] ?? '';
+        email = userDetails['email'] ?? '';
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Unable to load user details.'),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
+// Sign out without deleting Firestore records
+  Future<void> _logout() async {
+    if (_isLoggingOut) return;
+
+    setState(() {
+      _isLoggingOut = true;
+    });
+
+    try {
+      await UserService.clearUserDetails();
+
+      debugPrint('User signed out successfully.');
+
+      // Wrapper automatically handles authentication changes.
+      // Expenses and incomes remain stored in Firestore.
+    } catch (e, stackTrace) {
+      debugPrint('Logout error: $e');
+      debugPrintStack(stackTrace: stackTrace);
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Unable to log out. Please try again.'),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoggingOut = false;
+        });
+      }
+    }
+  }
+
+  // Show logout confirmation
+  Future<void> _showBottomSheet(BuildContext context) async {
+    if (_isLoggingOut) return;
+
+    final confirmed = await showModalBottomSheet<bool>(
       backgroundColor: kLightGrey,
       context: context,
-      builder: (context) {
+      builder: (sheetContext) {
         return Container(
           height: 200,
           padding: const EdgeInsets.all(kDefalutPadding),
@@ -44,26 +115,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [
                   ElevatedButton(
-                    style: ButtonStyle(
-                      backgroundColor: MaterialStateProperty.all(kMainColor),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: kMainColor,
                     ),
-                    onPressed: () async {
-                      // Clear the user details from shared preferences
-                      await UserService.clearUserDetails();
-
-                      //remove all expenses and incomes
-                      if (context.mounted == true) {
-                        await ExpenceService().deleteAllExpenses(context);
-                        await IncomeServices().deleteAllIncomes(context);
-                      }
-
-                      Navigator.pushAndRemoveUntil(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const OnBoardingScreen(),
-                        ),
-                        (route) => false,
-                      );
+                    onPressed: () {
+                      Navigator.pop(sheetContext, true);
                     },
                     child: const Text(
                       "Yes",
@@ -73,11 +129,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   ),
                   ElevatedButton(
-                    style: ButtonStyle(
-                      backgroundColor: MaterialStateProperty.all(kMainColor),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: kMainColor,
                     ),
                     onPressed: () {
-                      Navigator.pop(context);
+                      Navigator.pop(sheetContext, false);
                     },
                     child: const Text(
                       "No",
@@ -93,26 +149,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
         );
       },
     );
-  }
 
-  @override
-  void initState() {
-    super.initState();
-    //get the user details from the shared preferences
-    UserService.getUserDetails().then((value) {
-      //check if the user details are not null
-      if (value['username'] != null && value['email'] != null) {
-        //set the username and email to the state
-        setState(() {
-          username = value['username']!;
-          email = value['email']!;
-        });
-      }
-    });
+    if (!mounted) return;
+
+    if (confirmed == true) {
+      await _logout();
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    if (_isLoading || _isLoggingOut) {
+      return const Scaffold(
+        body: Center(
+          child: CircularProgressIndicator(
+            color: kMainColor,
+          ),
+        ),
+      );
+    }
+
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
@@ -142,29 +198,32 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ),
                       ),
                     ),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          email,
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w500,
-                            color: kGrey,
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            email,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w500,
+                              color: kGrey,
+                            ),
                           ),
-                        ),
-                        Text(
-                          "Welcome $username",
-                          style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w500,
+                          Text(
+                            "Welcome $username",
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w500,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                    const SizedBox(
-                      width: 20,
-                    ),
+                    const SizedBox(width: 12),
                     IconButton(
                       onPressed: () {},
                       icon: Container(
@@ -183,9 +242,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   ],
                 ),
-                const SizedBox(
-                  height: 20,
-                ),
+                const SizedBox(height: 20),
                 const ProfileCard(
                   icon: Icons.wallet,
                   title: "My Wallet",

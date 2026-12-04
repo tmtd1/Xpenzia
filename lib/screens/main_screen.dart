@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:expenz/models/expence_model.dart';
 import 'package:expenz/models/income_model.dart';
 import 'package:expenz/screens/add_new.dart';
@@ -11,214 +12,187 @@ import 'package:expenz/utils/colors.dart';
 import 'package:flutter/material.dart';
 
 class MainScreen extends StatefulWidget {
-  const MainScreen({
-    super.key,
-  });
-
+  const MainScreen({super.key});
   @override
   State<MainScreen> createState() => _MainScreenState();
 }
 
 class _MainScreenState extends State<MainScreen> {
   int _selectedIndex = 0;
-
-  // Define the list of incomes
+  final ExpenceService _expenseService = ExpenceService();
+  final IncomeServices _incomeService = IncomeServices();
   List<Expense> expensesList = [];
   List<Income> incomesList = [];
-
-  //category total expenses
-  Map<ExpenseCategory, double> calculateExpensesCategories() {
-    Map<ExpenseCategory, double> categoryTotals = {
-      ExpenseCategory.food: 0,
-      ExpenseCategory.transport: 0,
-      ExpenseCategory.shopping: 0,
-      ExpenseCategory.health: 0,
-      ExpenseCategory.subscription: 0,
-    };
-
-    for (Expense expense in expensesList) {
-      categoryTotals[expense.category] =
-          categoryTotals[expense.category]! + expense.amount;
-    }
-
-    //print the food category total
-    // print(categoryTotals[ExpenseCategory.health].runtimeType);
-
-    return categoryTotals;
-  }
-
-  //category total income
-  Map<IncomeCategory, double> calculateIncomeCategories() {
-    Map<IncomeCategory, double> categoryTotals = {
-      IncomeCategory.salary: 0,
-      IncomeCategory.freelance: 0,
-      IncomeCategory.passive: 0,
-      IncomeCategory.sales: 0,
-    };
-
-    for (Income income in incomesList) {
-      categoryTotals[income.category] =
-          categoryTotals[income.category]! + income.amount;
-    }
-
-    //print the food category total
-    // print(categoryTotals[IncomeCategory.salary].runtimeType);
-
-    return categoryTotals;
-  }
+  StreamSubscription<List<Expense>>? _expenseSubscription;
+  StreamSubscription<List<Income>>? _incomeSubscription;
+  bool _expensesLoading = true;
+  bool _incomesLoading = true;
+  String? _expenseError;
+  String? _incomeError;
 
   @override
   void initState() {
     super.initState();
-    // Fetch all the expenses when the widget is first initialized
-    setState(() {
-      fetchExpenses();
-      fetchIncomes();
+    _listenToExpenses();
+    _listenToIncomes();
+  }
+
+  void _listenToExpenses() {
+    _expenseSubscription = _expenseService.streamExpenses().listen((expenses) {
+      if (!mounted) return;
+      setState(() {
+        expensesList = expenses;
+        _expensesLoading = false;
+        _expenseError = null;
+      });
+    }, onError: (Object error) {
+      debugPrint('Error loading expenses: $error');
+      if (!mounted) return;
+      setState(() {
+        _expensesLoading = false;
+        _expenseError = 'Unable to load expenses.';
+      });
     });
   }
 
-  // Function to fetch expenses
-  void fetchExpenses() async {
-    // Load expenses from shared preferences
-    List<Expense> loadedExpenses = await ExpenceService().loadExpenses();
-
-    // Update expensesList with the fetched expenses
-    setState(() {
-      expensesList = loadedExpenses;
+  void _listenToIncomes() {
+    _incomeSubscription = _incomeService.streamIncomes().listen((incomes) {
+      if (!mounted) return;
+      setState(() {
+        incomesList = incomes;
+        _incomesLoading = false;
+        _incomeError = null;
+      });
+    }, onError: (Object error) {
+      debugPrint('Error loading incomes: $error');
+      if (!mounted) return;
+      setState(() {
+        _incomesLoading = false;
+        _incomeError = 'Unable to load incomes.';
+      });
     });
   }
 
-  // Function to add a new expense
-  void addNewExpense(Expense newExpense) {
-    // Save the new expense to shared preferences
-    ExpenceService().saveExpense(newExpense, context);
-
-    // Update the list of expenses
+  Future<void> _retryLoading() async {
+    if (!mounted) return;
     setState(() {
-      expensesList.add(newExpense);
+      _expensesLoading = true;
+      _incomesLoading = true;
+      _expenseError = null;
+      _incomeError = null;
     });
+    try {
+      await _expenseSubscription?.cancel();
+      await _incomeSubscription?.cancel();
+      if (!mounted) return;
+      _listenToExpenses();
+      _listenToIncomes();
+    } catch (e, stackTrace) {
+      debugPrint('Error retrying financial records: $e');
+      debugPrintStack(stackTrace: stackTrace);
+      if (!mounted) return;
+      setState(() {
+        _expensesLoading = false;
+        _incomesLoading = false;
+        _expenseError = 'Unable to reload financial records.';
+      });
+    }
   }
 
-  // Function to delete an expense
-  void deleteExpense(Expense expense) {
-    // Delete the expense from shared preferences
-    ExpenceService().deleteExpense(expense.id, context);
-
-    // Update the list of expenses
-    setState(() {
-      expensesList.remove(expense);
-    });
+  Map<ExpenseCategory, double> calculateExpensesCategories() {
+    final categoryTotals = <ExpenseCategory, double>{
+      for (final category in ExpenseCategory.values) category: 0.0
+    };
+    for (final expense in expensesList) {
+      categoryTotals[expense.category] =
+          categoryTotals[expense.category]! + expense.amount;
+    }
+    return categoryTotals;
   }
 
-  //fetch incomes
-  void fetchIncomes() async {
-    // Load incomes from shared preferences
-    List<Income> loadedIncomes = await IncomeServices().loadIncomes();
-
-    // Update incomesList with the fetched incomes
-    setState(() {
-      incomesList = loadedIncomes;
-    });
+  Map<IncomeCategory, double> calculateIncomeCategories() {
+    final categoryTotals = <IncomeCategory, double>{
+      for (final category in IncomeCategory.values) category: 0.0
+    };
+    for (final income in incomesList) {
+      categoryTotals[income.category] =
+          categoryTotals[income.category]! + income.amount;
+    }
+    return categoryTotals;
   }
 
-  //Function to add new income
-  void addNewIncome(Income newIncome) {
-    // Save the new income to shared preferences
-    IncomeServices().saveIncome(newIncome, context);
+  Future<bool> addNewExpense(Expense newExpense) async =>
+      await _expenseService.saveExpense(newExpense, context);
+  Future<bool> deleteExpense(Expense expense) async =>
+      await _expenseService.deleteExpense(expense.id, context);
+  Future<bool> addNewIncome(Income newIncome) async =>
+      await _incomeService.saveIncome(newIncome, context);
+  Future<bool> deleteIncome(Income income) async =>
+      await _incomeService.deleteIncome(income.id, context);
 
-    // Update the list of incomes
-    setState(() {
-      incomesList.add(newIncome);
-    });
-  }
-
-  // Function to delete an income
-  void deleteIncome(Income income) {
-    // Delete the income from shared preferences
-    IncomeServices().deleteIncome(income.id, context);
-
-    // Update the list of incomes
-    setState(() {
-      incomesList.remove(income);
-    });
+  @override
+  void dispose() {
+    _expenseSubscription?.cancel();
+    _incomeSubscription?.cancel();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final List<Widget> pages = [
-      HomeScreen(
-        expensesList: expensesList,
-      ),
+      HomeScreen(expensesList: expensesList, incomesList: incomesList),
       TransactionsScreen(
-        expensesList: expensesList,
-        onDismissedExpenses: deleteExpense,
-        incomeList: incomesList,
-        onDismissedIncome: deleteIncome,
-      ),
-      AddNewScreen(
-        addExpense: addNewExpense,
-        addIcome: addNewIncome,
-      ),
+          expensesList: expensesList,
+          onDismissedExpenses: deleteExpense,
+          incomeList: incomesList,
+          onDismissedIncome: deleteIncome),
+      AddNewScreen(addExpense: addNewExpense, addIcome: addNewIncome),
       BudgetScreen(
-        expenseCategoryTotals: calculateExpensesCategories(),
-        incomeCategoryTotals: calculateIncomeCategories(),
-      ),
+          expenseCategoryTotals: calculateExpensesCategories(),
+          incomeCategoryTotals: calculateIncomeCategories()),
       const ProfileScreen(),
     ];
+    final bool isLoading = _expensesLoading || _incomesLoading;
+    final String? error = _expenseError ?? _incomeError;
+    final bool requiresFinancialData =
+        _selectedIndex == 0 || _selectedIndex == 1 || _selectedIndex == 3;
+    Widget currentPage = pages[_selectedIndex];
+    if (requiresFinancialData && error != null) {
+      currentPage = Center(
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+        Text(error),
+        const SizedBox(height: 12),
+        ElevatedButton(onPressed: _retryLoading, child: const Text('Retry')),
+      ]));
+    } else if (requiresFinancialData && isLoading) {
+      currentPage =
+          const Center(child: CircularProgressIndicator(color: kMainColor));
+    }
     return Scaffold(
       bottomNavigationBar: BottomNavigationBar(
         type: BottomNavigationBarType.fixed,
         backgroundColor: kWhite,
         selectedItemColor: kMainColor,
         unselectedItemColor: Colors.grey,
-        selectedLabelStyle: const TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w600,
-        ),
-        unselectedLabelStyle: const TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w600,
-        ),
+        selectedLabelStyle:
+            const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+        unselectedLabelStyle:
+            const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
         items: [
+          const BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Home'),
           const BottomNavigationBarItem(
-            icon: Icon(
-              Icons.home,
-            ),
-            label: "Home",
-          ),
-          const BottomNavigationBarItem(
-            icon: Icon(
-              Icons.list_rounded,
-            ),
-            label: "Transactions",
-          ),
+              icon: Icon(Icons.list_rounded), label: 'Transactions'),
           BottomNavigationBarItem(
-            icon: Container(
-              padding: const EdgeInsets.all(10),
-              decoration: const BoxDecoration(
-                color: kMainColor,
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.add,
-                color: kWhite,
-                size: 30,
-              ),
-            ),
-            label: "",
-          ),
+              icon: Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: const BoxDecoration(
+                      color: kMainColor, shape: BoxShape.circle),
+                  child: const Icon(Icons.add, color: kWhite, size: 30)),
+              label: ''),
           const BottomNavigationBarItem(
-            icon: Icon(
-              Icons.rocket,
-            ),
-            label: "Budget",
-          ),
+              icon: Icon(Icons.rocket), label: 'Budget'),
           const BottomNavigationBarItem(
-            icon: Icon(
-              Icons.person,
-            ),
-            label: "Profile",
-          ),
+              icon: Icon(Icons.person), label: 'Profile'),
         ],
         currentIndex: _selectedIndex,
         onTap: (index) {
@@ -227,7 +201,7 @@ class _MainScreenState extends State<MainScreen> {
           });
         },
       ),
-      body: pages[_selectedIndex],
+      body: currentPage,
     );
   }
 }

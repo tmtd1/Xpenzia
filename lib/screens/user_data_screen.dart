@@ -1,10 +1,10 @@
-
-import 'package:expenz/screens/main_screen.dart';
+import 'package:expenz/widgets/wrapper.dart';
 import 'package:expenz/services/user_details_service.dart';
 import 'package:expenz/utils/colors.dart';
 import 'package:expenz/utils/constants.dart';
 import 'package:expenz/widgets/custum_button.dart';
 import 'package:flutter/material.dart';
+import 'package:expenz/screens/login_screen.dart';
 
 class UserDataScreen extends StatefulWidget {
   const UserDataScreen({super.key});
@@ -16,14 +16,11 @@ class UserDataScreen extends StatefulWidget {
 class _UserDataScreenState extends State<UserDataScreen> {
   final _formKey = GlobalKey<FormState>();
 
-  final TextEditingController _usernameController =
-      TextEditingController();
+  final TextEditingController _usernameController = TextEditingController();
 
-  final TextEditingController _emailController =
-      TextEditingController();
+  final TextEditingController _emailController = TextEditingController();
 
-  final TextEditingController _passwordContorller =
-      TextEditingController();
+  final TextEditingController _passwordContorller = TextEditingController();
 
   final TextEditingController _confirmPasswordContorller =
       TextEditingController();
@@ -41,7 +38,11 @@ class _UserDataScreenState extends State<UserDataScreen> {
   }
 
   // Register using email and password
+
+// Register using email and password
   Future<void> _registerUser() async {
+    if (_isSubmitting) return;
+
     if (!_formKey.currentState!.validate()) return;
 
     setState(() {
@@ -63,7 +64,7 @@ class _UserDataScreenState extends State<UserDataScreen> {
         Navigator.pushAndRemoveUntil(
           context,
           MaterialPageRoute(
-            builder: (context) => const MainScreen(),
+            builder: (context) => const Wrapper(),
           ),
           (route) => false,
         );
@@ -77,15 +78,16 @@ class _UserDataScreenState extends State<UserDataScreen> {
     }
   }
 
-  // Sign in using Google
+// Sign in using Google
   Future<void> _signInWithGoogle() async {
+    if (_isSubmitting) return;
+
     setState(() {
       _isSubmitting = true;
     });
 
     try {
-      final bool success =
-          await UserService.signInWithGoogle(context);
+      final bool success = await UserService.signInWithGoogle(context);
 
       if (!mounted) return;
 
@@ -93,7 +95,7 @@ class _UserDataScreenState extends State<UserDataScreen> {
         Navigator.pushAndRemoveUntil(
           context,
           MaterialPageRoute(
-            builder: (context) => const MainScreen(),
+            builder: (context) => const Wrapper(),
           ),
           (route) => false,
         );
@@ -105,6 +107,18 @@ class _UserDataScreenState extends State<UserDataScreen> {
         });
       }
     }
+  }
+
+// Navigate to login screen
+  void _openLoginScreen() {
+    if (_isSubmitting) return;
+
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const LoginScreen(),
+      ),
+    );
   }
 
   @override
@@ -124,9 +138,7 @@ class _UserDataScreenState extends State<UserDataScreen> {
                     fontWeight: FontWeight.w500,
                   ),
                 ),
-
                 const SizedBox(height: 30),
-
                 Form(
                   key: _formKey,
                   child: Column(
@@ -135,11 +147,9 @@ class _UserDataScreenState extends State<UserDataScreen> {
                       // Username
                       TextFormField(
                         controller: _usernameController,
-                        textCapitalization:
-                            TextCapitalization.words,
+                        textCapitalization: TextCapitalization.words,
                         validator: (value) {
-                          if (value == null ||
-                              value.trim().isEmpty) {
+                          if (value == null || value.trim().isEmpty) {
                             return "Please Enter Your Name";
                           }
                           return null;
@@ -149,8 +159,7 @@ class _UserDataScreenState extends State<UserDataScreen> {
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(15),
                           ),
-                          contentPadding:
-                              const EdgeInsets.symmetric(
+                          contentPadding: const EdgeInsets.symmetric(
                             vertical: 15,
                             horizontal: 20,
                           ),
@@ -162,11 +171,9 @@ class _UserDataScreenState extends State<UserDataScreen> {
                       // Email
                       TextFormField(
                         controller: _emailController,
-                        keyboardType:
-                            TextInputType.emailAddress,
+                        keyboardType: TextInputType.emailAddress,
                         validator: (value) {
-                          if (value == null ||
-                              value.trim().isEmpty) {
+                          if (value == null || value.trim().isEmpty) {
                             return "Please Enter Your Email";
                           }
 
@@ -183,8 +190,7 @@ class _UserDataScreenState extends State<UserDataScreen> {
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(15),
                           ),
-                          contentPadding:
-                              const EdgeInsets.symmetric(
+                          contentPadding: const EdgeInsets.symmetric(
                             vertical: 15,
                             horizontal: 20,
                           ),
@@ -213,8 +219,7 @@ class _UserDataScreenState extends State<UserDataScreen> {
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(15),
                           ),
-                          contentPadding:
-                              const EdgeInsets.symmetric(
+                          contentPadding: const EdgeInsets.symmetric(
                             vertical: 15,
                             horizontal: 20,
                           ),
@@ -243,8 +248,7 @@ class _UserDataScreenState extends State<UserDataScreen> {
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(15),
                           ),
-                          contentPadding:
-                              const EdgeInsets.symmetric(
+                          contentPadding: const EdgeInsets.symmetric(
                             vertical: 15,
                             horizontal: 20,
                           ),
@@ -273,8 +277,7 @@ class _UserDataScreenState extends State<UserDataScreen> {
                                 ? null
                                 : (value) {
                                     setState(() {
-                                      _rememberMe =
-                                          value ?? false;
+                                      _rememberMe = value ?? false;
                                     });
                                   },
                           ),
@@ -285,9 +288,7 @@ class _UserDataScreenState extends State<UserDataScreen> {
 
                       // Register Button
                       GestureDetector(
-                        onTap: _isSubmitting
-                            ? null
-                            : _registerUser,
+                        onTap: _isSubmitting ? null : _registerUser,
                         child: _isSubmitting
                             ? const Center(
                                 child: CircularProgressIndicator(),
@@ -327,16 +328,13 @@ class _UserDataScreenState extends State<UserDataScreen> {
                         width: double.infinity,
                         height: 55,
                         child: OutlinedButton(
-                          onPressed: _isSubmitting
-                              ? null
-                              : _signInWithGoogle,
+                          onPressed: _isSubmitting ? null : _signInWithGoogle,
                           style: OutlinedButton.styleFrom(
                             side: const BorderSide(
                               color: Colors.grey,
                             ),
                             shape: RoundedRectangleBorder(
-                              borderRadius:
-                                  BorderRadius.circular(15),
+                              borderRadius: BorderRadius.circular(15),
                             ),
                           ),
                           child: _isSubmitting
@@ -348,14 +346,12 @@ class _UserDataScreenState extends State<UserDataScreen> {
                                   ),
                                 )
                               : Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.center,
+                                  mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
                                     Image.network(
                                       'https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg',
                                       height: 22,
-                                      errorBuilder:
-                                          (context, error, stack) {
+                                      errorBuilder: (context, error, stack) {
                                         return const Icon(
                                           Icons.account_circle,
                                           size: 22,
@@ -368,14 +364,41 @@ class _UserDataScreenState extends State<UserDataScreen> {
                                       style: TextStyle(
                                         fontSize: 16,
                                         color: Colors.black87,
-                                        fontWeight:
-                                            FontWeight.w500,
+                                        fontWeight: FontWeight.w500,
                                       ),
                                     ),
                                   ],
                                 ),
                         ),
                       ),
+
+// Existing account login link
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          const Text(
+                            'Already have an account?',
+                            style: TextStyle(
+                              color: kGrey,
+                              fontSize: 14,
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: _isSubmitting ? null : _openLoginScreen,
+                            child: const Text(
+                              'Log In',
+                              style: TextStyle(
+                                color: kMainColor,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      const SizedBox(height: 20),
 
                       const SizedBox(height: 25),
                     ],

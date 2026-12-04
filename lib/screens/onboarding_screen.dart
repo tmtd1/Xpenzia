@@ -1,5 +1,5 @@
 import 'package:expenz/data/onboarding_data.dart';
-import 'package:expenz/screens/user_data_screen.dart';
+import 'package:expenz/screens/login_screen.dart';
 import 'package:expenz/screens/onboarding/front_page.dart';
 import 'package:expenz/screens/onboarding/shared_screen.dart';
 import 'package:expenz/utils/colors.dart';
@@ -20,6 +20,32 @@ class _OnBoardingScreenState extends State<OnBoardingScreen> {
   bool showHomePage = false;
 
   @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  // Open login screen
+  void _openLoginScreen() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const LoginScreen(),
+      ),
+    );
+  }
+
+  // Move to next onboarding page
+  void _nextPage() {
+    if (!_controller.hasClients) return;
+
+    _controller.nextPage(
+      duration: const Duration(milliseconds: 400),
+      curve: Curves.easeInOut,
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: Column(
@@ -27,7 +53,7 @@ class _OnBoardingScreenState extends State<OnBoardingScreen> {
           Expanded(
             child: Stack(
               children: [
-                //Onboarding pages list is passed here
+                // Onboarding pages
                 PageView(
                   controller: _controller,
                   onPageChanged: (index) {
@@ -55,8 +81,7 @@ class _OnBoardingScreenState extends State<OnBoardingScreen> {
                   ],
                 ),
 
-                //the page indicators
-
+                // Page indicators
                 Container(
                   alignment: const Alignment(0, 0.75),
                   child: SmoothPageIndicator(
@@ -69,44 +94,46 @@ class _OnBoardingScreenState extends State<OnBoardingScreen> {
                   ),
                 ),
 
-                //navigation button
-
+                // Navigation buttons
                 Positioned(
                   bottom: 20,
                   left: 0,
                   right: 0,
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 30),
-                    child: !showHomePage
-                        ? GestureDetector(
-                            onTap: () {
-                              _controller.animateToPage(
-                                _controller.page!.toInt() + 1,
-                                duration: const Duration(milliseconds: 400),
-                                curve: Curves.easeInOut,
-                              );
-                            },
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 30,
+                    ),
+                    child: SafeArea(
+                      top: false,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          GestureDetector(
+                            onTap: showHomePage ? _openLoginScreen : _nextPage,
                             child: CustumButton(
                               buttonColor: kMainColor,
-                              buttonName: showHomePage ? "Get Started" : "Next",
-                            ),
-                          )
-                        : GestureDetector(
-                            onTap: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) => const UserDataScreen(),
-                                ),
-                              );
-                            },
-                            child: CustumButton(
-                              buttonColor: kMainColor,
-                              buttonName: showHomePage ? "Get Started" : "Next",
+                              buttonName: showHomePage ? 'Get Started' : 'Next',
                             ),
                           ),
+
+                          // Allow existing users to skip
+                          // the onboarding pages.
+                          TextButton(
+                            onPressed: _openLoginScreen,
+                            child: const Text(
+                              'Already have an account? Log In',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: kMainColor,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
-                )
+                ),
               ],
             ),
           ),

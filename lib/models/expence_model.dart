@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 enum ExpenseCategory {
@@ -8,7 +9,7 @@ enum ExpenseCategory {
   subscription,
 }
 
-//category images
+// Category images
 final Map<ExpenseCategory, String> expenseCategoryImages = {
   ExpenseCategory.food: "assets/images/restaurant.png",
   ExpenseCategory.transport: "assets/images/car.png",
@@ -17,7 +18,7 @@ final Map<ExpenseCategory, String> expenseCategoryImages = {
   ExpenseCategory.subscription: "assets/images/bill.png",
 };
 
-//category colors
+// Category colors
 final Map<ExpenseCategory, Color> expenseCategoryColors = {
   ExpenseCategory.food: const Color(0xFFE57373),
   ExpenseCategory.transport: const Color(0xFF81C784),
@@ -27,7 +28,7 @@ final Map<ExpenseCategory, Color> expenseCategoryColors = {
 };
 
 final class Expense {
-  final int id;
+  final String id;
   final String title;
   final double amount;
   final ExpenseCategory category;
@@ -45,29 +46,34 @@ final class Expense {
     required this.description,
   });
 
-  // Convert the Expense object to a JSON object
-  Map<String, dynamic> toJson() {
+  // Convert Expense object to Firestore data
+  Map<String, dynamic> toFirestore() {
     return {
-      'id': id,
       'title': title,
       'amount': amount,
-      'category': category.index,
-      'date': date.toIso8601String(),
-      'time': time.toIso8601String(),
+      'category': category.name,
+      'date': Timestamp.fromDate(date),
+      'time': Timestamp.fromDate(time),
       'description': description,
     };
   }
 
-  // Create an Expense object from a JSON object
-  factory Expense.fromJson(Map<String, dynamic> json) {
+  // Create Expense object from Firestore document
+  factory Expense.fromFirestore(
+    DocumentSnapshot<Map<String, dynamic>> document,
+  ) {
+    final data = document.data()!;
+
     return Expense(
-      id: json['id'],
-      title: json['title'],
-      amount: json['amount'],
-      category: ExpenseCategory.values[json['category']],
-      date: DateTime.parse(json['date']),
-      time: DateTime.parse(json['time']),
-      description: json['description'],
+      id: document.id,
+      title: data['title'] as String,
+      amount: (data['amount'] as num).toDouble(),
+      category: ExpenseCategory.values.byName(
+        data['category'] as String,
+      ),
+      date: (data['date'] as Timestamp).toDate(),
+      time: (data['time'] as Timestamp).toDate(),
+      description: data['description'] as String? ?? '',
     );
   }
 }

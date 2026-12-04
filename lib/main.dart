@@ -1,4 +1,3 @@
-
 import 'package:expenz/firebase_options.dart';
 import 'package:expenz/widgets/wrapper.dart';
 import 'package:firebase_core/firebase_core.dart';

@@ -1,7 +1,7 @@
-//category enum
-
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
+// Category enum
 enum IncomeCategory {
   freelance,
   salary,
@@ -9,7 +9,7 @@ enum IncomeCategory {
   sales,
 }
 
-//category images
+// Category images
 final Map<IncomeCategory, String> incomeCategoryImages = {
   IncomeCategory.freelance: "assets/images/freelance.png",
   IncomeCategory.passive: "assets/images/car.png",
@@ -17,7 +17,7 @@ final Map<IncomeCategory, String> incomeCategoryImages = {
   IncomeCategory.salary: "assets/images/salary.png",
 };
 
-//category colors
+// Category colors
 final Map<IncomeCategory, Color> incomeCategoryColors = {
   IncomeCategory.freelance: const Color(0xFFE57373),
   IncomeCategory.passive: const Color(0xFF81C784),
@@ -26,7 +26,7 @@ final Map<IncomeCategory, Color> incomeCategoryColors = {
 };
 
 final class Income {
-  final int id;
+  final String id;
   final String title;
   final double amount;
   final IncomeCategory category;
@@ -44,29 +44,34 @@ final class Income {
     required this.description,
   });
 
-  // Convert the Expense object to a JSON object
-  Map<String, dynamic> toJson() {
+  // Convert Income object to Firestore data
+  Map<String, dynamic> toFirestore() {
     return {
-      'id': id,
       'title': title,
       'amount': amount,
-      'category': category.index,
-      'date': date.toIso8601String(),
-      'time': time.toIso8601String(),
+      'category': category.name,
+      'date': Timestamp.fromDate(date),
+      'time': Timestamp.fromDate(time),
       'description': description,
     };
   }
 
-  // Create an Expense object from a JSON object
-  factory Income.fromJson(Map<String, dynamic> json) {
+  // Create Income object from Firestore document
+  factory Income.fromFirestore(
+    DocumentSnapshot<Map<String, dynamic>> document,
+  ) {
+    final data = document.data()!;
+
     return Income(
-      id: json['id'],
-      title: json['title'],
-      amount: json['amount'],
-      category: IncomeCategory.values[json['category']],
-      date: DateTime.parse(json['date']),
-      time: DateTime.parse(json['time']),
-      description: json['description'],
+      id: document.id,
+      title: data['title'] as String,
+      amount: (data['amount'] as num).toDouble(),
+      category: IncomeCategory.values.byName(
+        data['category'] as String,
+      ),
+      date: (data['date'] as Timestamp).toDate(),
+      time: (data['time'] as Timestamp).toDate(),
+      description: data['description'] as String? ?? '',
     );
   }
 }

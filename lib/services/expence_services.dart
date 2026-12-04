@@ -1,120 +1,174 @@
-import 'dart:convert';
-
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:expenz/models/expence_model.dart';
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 class ExpenceService {
-  //expencevlist
-  List<Expense> expensesList = [];
-  // Define the key for storing expenses in shared preferences
-  static const String _expensesKey = 'expenses';
+  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
-  //Save the expense to shared preferences
-  Future<void> saveExpense(Expense expense, BuildContext context) async {
+  final FirebaseAuth _auth = FirebaseAuth.instance;
+
+  // Get the current user's UID
+  String get _userId {
+    final user = _auth.currentUser;
+
+    if (user == null) {
+      throw StateError('User is not authenticated.');
+    }
+
+    return user.uid;
+  }
+
+  // Reference to the current user's expenses collection
+  CollectionReference<Map<String, dynamic>> get _expensesCollection {
+    return _firestore.collection('users').doc(_userId).collection('expenses');
+  }
+
+  // Generate a unique Firestore document ID
+  String generateExpenseId() {
+    return _expensesCollection.doc().id;
+  }
+
+  // Save an expense to Firestore
+  Future<bool> saveExpense(
+    Expense expense,
+    BuildContext context,
+  ) async {
     try {
-      SharedPreferences prefs = await SharedPreferences.getInstance();
-      List<String>? existingExpenses = prefs.getStringList(_expensesKey);
+      await _expensesCollection.doc(expense.id).set(expense.toFirestore());
 
-      // Convert the existing expenses to a list of Expense objects
-      List<Expense> existingExpenseObjects = [];
-      if (existingExpenses != null) {
-        existingExpenseObjects = existingExpenses
-            .map((e) => Expense.fromJson(json.decode(e)))
-            .toList();
+      if (context.mounted) {
+        _showMessage(
+          context,
+          'Expense added successfully',
+        );
       }
 
-      // Add the new expense to the list
-      existingExpenseObjects.add(expense);
-
-      // Convert the list of Expense objects back to a list of strings
-      List<String> updatedExpenses =
-          existingExpenseObjects.map((e) => json.encode(e.toJson())).toList();
-
-      // Save the updated list of expenses to shared preferences
-      await prefs.setStringList(_expensesKey, updatedExpenses);
-
-      //show snackbar
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Expense added successfully'),
-          duration: Duration(seconds: 2),
-        ),
-      );
+      return true;
     } catch (e) {
-      print(e.toString());
+      debugPrint('Error saving expense: $e');
+
+      if (context.mounted) {
+        _showMessage(
+          context,
+          'Unable to add expense. Please try again.',
+        );
+      }
+
+      return false;
     }
   }
 
-  //Load the expenses from shared preferences
+  // Load all expenses from Firestore
   Future<List<Expense>> loadExpenses() async {
-    SharedPreferences prefs = await SharedPreferences.getInstance();
-    List<String>? existingExpenses = prefs.getStringList(_expensesKey);
+    final snapshot =
+        await _expensesCollection.orderBy('time', descending: true).get();
 
-    // Convert the existing expenses to a list of Expense objects
-    List<Expense> loadedExpenses = [];
-    if (existingExpenses != null) {
-      loadedExpenses = existingExpenses
-          .map((e) => Expense.fromJson(json.decode(e)))
-          .toList();
-    }
-
-    // Return the list of loaded expenses
-    return loadedExpenses;
+    return snapshot.docs
+        .map((document) => Expense.fromFirestore(document))
+        .toList();
   }
 
-  //Delete the expense from shared preferences from the id
-  Future<void> deleteExpense(int id, BuildContext context) async {
-    try {
-      SharedPreferences prefs = await SharedPreferences.getInstance();
-      List<String>? existingExpenses = prefs.getStringList(_expensesKey);
+  // Listen to real-time expense updates
+  Stream<List<Expense>> streamExpenses() {
+    return _expensesCollection
+        .orderBy('time', descending: true)
+        .snapshots()
+        .map(
+          (snapshot) => snapshot.docs
+              .map(
+                (document) => Expense.fromFirestore(document),
+              )
+              .toList(),
+        );
+  }
 
-      // Convert the existing expenses to a list of Expense objects
-      List<Expense> existingExpenseObjects = [];
-      if (existingExpenses != null) {
-        existingExpenseObjects = existingExpenses
-            .map((e) => Expense.fromJson(json.decode(e)))
-            .toList();
+  // Delete a specific expense from Firestore
+  Future<bool> deleteExpense(
+    String id,
+    BuildContext context,
+  ) async {
+    try {
+      await _expensesCollection.doc(id).delete();
+
+      if (context.mounted) {
+        _showMessage(
+          context,
+          'Expense deleted successfully',
+        );
       }
 
-      // Remove the expense with the specified id from the list
-      existingExpenseObjects.removeWhere((element) => element.id == id);
-
-      // Convert the list of Expense objects back to a list of strings
-      List<String> updatedExpenses =
-          existingExpenseObjects.map((e) => json.encode(e.toJson())).toList();
-
-      // Save the updated list of expenses to shared preferences
-      await prefs.setStringList(_expensesKey, updatedExpenses);
-
-      //show snackbar
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Expense deleted successfully'),
-          duration: Duration(seconds: 2),
-        ),
-      );
+      return true;
     } catch (e) {
-      print(e.toString());
+      debugPrint('Error deleting expense: $e');
+
+      if (context.mounted) {
+        _showMessage(
+          context,
+          'Unable to delete expense. Please try again.',
+        );
+      }
+
+      return false;
     }
   }
 
-
-  //delete all expenses from shared preferences
-  Future<void> deleteAllExpenses(BuildContext context) async {
+  // Delete all expenses belonging to the current user
+  // Never call this method during logout
+  Future<bool> deleteAllExpenses(
+    BuildContext context,
+  ) async {
     try {
-      SharedPreferences prefs = await SharedPreferences.getInstance();
-      await prefs.remove(_expensesKey);
+      final collection = _expensesCollection;
 
-      //show snackbar
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('All expenses deleted successfully'),
-          duration: Duration(seconds: 2),
-        ),
-      );
+      while (true) {
+        final snapshot = await collection.limit(400).get();
+
+        if (snapshot.docs.isEmpty) {
+          break;
+        }
+
+        final batch = _firestore.batch();
+
+        for (final document in snapshot.docs) {
+          batch.delete(document.reference);
+        }
+
+        await batch.commit();
+      }
+
+      if (context.mounted) {
+        _showMessage(
+          context,
+          'All expenses deleted successfully',
+        );
+      }
+
+      return true;
     } catch (e) {
-      print(e.toString());
+      debugPrint('Error deleting all expenses: $e');
+
+      if (context.mounted) {
+        _showMessage(
+          context,
+          'Unable to delete all expenses.',
+        );
+      }
+
+      return false;
     }
+  }
+
+  // Display SnackBar messages
+  void _showMessage(
+    BuildContext context,
+    String message,
+  ) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        duration: const Duration(seconds: 2),
+      ),
+    );
   }
 }

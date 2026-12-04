@@ -8,10 +8,12 @@ import 'package:flutter/material.dart';
 
 class TransactionsScreen extends StatefulWidget {
   final List<Expense> expensesList;
-  final void Function(Expense) onDismissedExpenses;
+
+  final Future<bool> Function(Expense) onDismissedExpenses;
 
   final List<Income> incomeList;
-  final void Function(Income) onDismissedIncome;
+
+  final Future<bool> Function(Income) onDismissedIncome;
 
   const TransactionsScreen({
     super.key,
@@ -26,13 +28,49 @@ class TransactionsScreen extends StatefulWidget {
 }
 
 class _TransactionsScreenState extends State<TransactionsScreen> {
+  // Delete an expense through Firestore
+  Future<bool> _deleteExpense(Expense expense) async {
+    await widget.onDismissedExpenses(expense);
+
+    // Firestore stream handles removing the item.
+    return false;
+  }
+
+  // Delete an income through Firestore
+  Future<bool> _deleteIncome(Income income) async {
+    await widget.onDismissedIncome(income);
+
+    // Firestore stream handles removing the item.
+    return false;
+  }
+
+  // Swipe-to-delete background
+  Widget _buildDeleteBackground() {
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      alignment: Alignment.centerLeft,
+      decoration: BoxDecoration(
+        color: kRed,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: const Icon(
+        Icons.delete_outline,
+        color: kWhite,
+        size: 28,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: kWhite,
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(kDefalutPadding),
+          padding: const EdgeInsets.all(
+            kDefalutPadding,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -45,9 +83,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                 ),
               ),
 
-              const SizedBox(
-                height: 20,
-              ),
+              const SizedBox(height: 20),
 
               const Text(
                 "Expenses",
@@ -58,57 +94,51 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                 ),
               ),
 
-              // Show all the expenses
-              const SizedBox(
-                height: 20,
+              const SizedBox(height: 20),
+
+              // Expenses list
+              Expanded(
+                flex: 7,
+                child: widget.expensesList.isEmpty
+                    ? const Center(
+                        child: Text(
+                          "No expenses added yet, add some expenses to see here",
+                          style: TextStyle(
+                            fontSize: 16,
+                            color: kGrey,
+                          ),
+                        ),
+                      )
+                    : ListView.builder(
+                        itemCount: widget.expensesList.length,
+                        itemBuilder: (context, index) {
+                          final expense = widget.expensesList[index];
+
+                          return Dismissible(
+                            key: ValueKey(
+                              'expense_${expense.id}',
+                            ),
+                            direction: DismissDirection.startToEnd,
+                            background: _buildDeleteBackground(),
+                            confirmDismiss: (direction) {
+                              return _deleteExpense(
+                                expense,
+                              );
+                            },
+                            child: ExpenceCard(
+                              title: expense.title,
+                              date: expense.date,
+                              amount: expense.amount,
+                              category: expense.category,
+                              description: expense.description,
+                              createdAt: expense.time,
+                            ),
+                          );
+                        },
+                      ),
               ),
 
-              SizedBox(
-                height: MediaQuery.of(context).size.height * 0.35,
-                child: SingleChildScrollView(
-                  // Wrap with SingleChildScrollView to make the content scrollable
-                  child: Column(
-                    // Wrap with Column to ensure proper layout
-                    children: [
-                      widget.expensesList.isEmpty
-                          ? const Text(
-                              "No expenses added yet, add some expenses to see here",
-                              style: TextStyle(
-                                fontSize: 16,
-                                color: kGrey,
-                              ),
-                            )
-                          : ListView.builder(
-                              shrinkWrap:
-                                  true, // Set shrinkWrap to true to allow the ListView to adapt to its content size
-                              scrollDirection: Axis.vertical,
-                              physics: const NeverScrollableScrollPhysics(),
-                              itemCount: widget.expensesList.length,
-                              itemBuilder: (context, index) {
-                                final expense = widget.expensesList[index];
-                                return Dismissible(
-                                  key: ValueKey(expense),
-                                  direction: DismissDirection.startToEnd,
-                                  onDismissed: (direction) {
-                                    setState(() {
-                                      widget.onDismissedExpenses(expense);
-                                    });
-                                  },
-                                  child: ExpenceCard(
-                                    title: expense.title,
-                                    date: expense.date,
-                                    amount: expense.amount,
-                                    category: expense.category,
-                                    description: expense.description,
-                                    createdAt: expense.time,
-                                  ),
-                                );
-                              },
-                            ),
-                    ],
-                  ),
-                ),
-              ),
+              const SizedBox(height: 20),
 
               const Text(
                 "Income",
@@ -119,52 +149,46 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                 ),
               ),
 
-              // Show all the expenses
-              const SizedBox(
-                height: 20,
-              ),
+              const SizedBox(height: 20),
 
-              SizedBox(
-                height: MediaQuery.of(context).size.height * 0.2,
-                child: SingleChildScrollView(
-                  child: Column(
-                    children: [
-                      widget.incomeList.isEmpty
-                          ? const Text(
-                              "No incomes added yet, add some incomes to see here",
-                              style: TextStyle(
-                                fontSize: 16,
-                                color: kGrey,
-                              ),
-                            )
-                          : ListView.builder(
-                              shrinkWrap: true,
-                              physics: const NeverScrollableScrollPhysics(),
-                              itemCount: widget.incomeList.length,
-                              itemBuilder: (context, index) {
-                                final income = widget.incomeList[index];
-                                return Dismissible(
-                                  key: ValueKey(income),
-                                  direction: DismissDirection.startToEnd,
-                                  onDismissed: (direction) {
-                                    setState(() {
-                                      widget.onDismissedIncome(income);
-                                    });
-                                  },
-                                  child: IncomeCard(
-                                    title: income.title,
-                                    date: income.date,
-                                    amount: income.amount,
-                                    category: income.category,
-                                    description: income.description,
-                                    createdAt: income.time,
-                                  ),
-                                );
-                              },
+              // Income list
+              Expanded(
+                flex: 4,
+                child: widget.incomeList.isEmpty
+                    ? const Center(
+                        child: Text(
+                          "No incomes added yet, add some incomes to see here",
+                          style: TextStyle(
+                            fontSize: 16,
+                            color: kGrey,
+                          ),
+                        ),
+                      )
+                    : ListView.builder(
+                        itemCount: widget.incomeList.length,
+                        itemBuilder: (context, index) {
+                          final income = widget.incomeList[index];
+
+                          return Dismissible(
+                            key: ValueKey(
+                              'income_${income.id}',
                             ),
-                    ],
-                  ),
-                ),
+                            direction: DismissDirection.startToEnd,
+                            background: _buildDeleteBackground(),
+                            confirmDismiss: (direction) {
+                              return _deleteIncome(income);
+                            },
+                            child: IncomeCard(
+                              title: income.title,
+                              date: income.date,
+                              amount: income.amount,
+                              category: income.category,
+                              description: income.description,
+                              createdAt: income.time,
+                            ),
+                          );
+                        },
+                      ),
               ),
             ],
           ),

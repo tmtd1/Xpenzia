@@ -1,158 +1,116 @@
+import 'package:expenz/utils/currency_formatter.dart';
+import 'dart:math' as math;
+import 'package:expenz/models/expence_model.dart';
 import 'package:expenz/utils/colors.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
-class LineChartSample extends StatefulWidget {
-  const LineChartSample({super.key});
-
-  @override
-  State<LineChartSample> createState() => _LineChartSampleState();
-}
-
-class _LineChartSampleState extends State<LineChartSample> {
-  List<Color> gradientColors = [
-    kMainColor,
-    kMainColor.withOpacity(0.5),
-  ];
-
+class LineChartSample extends StatelessWidget {
+  final List<Expense> expensesList;
+  const LineChartSample({super.key, required this.expensesList});
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      children: <Widget>[
-        AspectRatio(
-          aspectRatio: 1.70,
-          child: Padding(
-            padding: const EdgeInsets.only(
-              right: 18,
-              left: 12,
-              top: 12,
-              bottom: 12,
-            ),
-            child: LineChart(
-              mainData(),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget bottomTitleWidgets(double value, TitleMeta meta) {
-    const style = TextStyle(
-      fontWeight: FontWeight.w500,
-      fontSize: 10,
-      color: kGrey,
-    );
-    Widget text;
-    switch (value.toInt()) {
-      case 2:
-        text = const Text('MAR', style: style);
-        break;
-      case 5:
-        text = const Text('JUN', style: style);
-        break;
-      case 8:
-        text = const Text('SEP', style: style);
-        break;
-      default:
-        text = const Text('', style: style);
-        break;
+    final year = DateTime.now().year;
+    final totals = List<double>.filled(12, 0);
+    for (final expense in expensesList) {
+      if (expense.date.year == year &&
+          expense.amount.isFinite &&
+          expense.amount > 0) {
+        totals[expense.date.month - 1] += expense.amount;
+      }
     }
-
-    return SideTitleWidget(
-      meta: meta,
-      child: text,
-    );
-  }
-
-  Widget leftTitleWidgets(double value, TitleMeta meta) {
-    const style = TextStyle(
-      fontWeight: FontWeight.w500,
-      fontSize: 10,
-      color: kGrey,
-    );
-    String text;
-    switch (value.toInt()) {
-      case 1:
-        text = '10K';
-        break;
-      case 3:
-        text = '30k';
-        break;
-      case 5:
-        text = '50k';
-        break;
-      default:
-        return Container();
-    }
-
-    return Text(text, style: style, textAlign: TextAlign.left);
-  }
-
-  LineChartData mainData() {
-    return LineChartData(
-      titlesData: FlTitlesData(
-        show: true,
-        rightTitles: const AxisTitles(
-          sideTitles: SideTitles(showTitles: false),
-        ),
-        topTitles: const AxisTitles(
-          sideTitles: SideTitles(showTitles: false),
-        ),
-        bottomTitles: AxisTitles(
-          sideTitles: SideTitles(
-            showTitles: true,
-            reservedSize: 30,
-            interval: 1,
-            getTitlesWidget: bottomTitleWidgets,
-          ),
-        ),
-        leftTitles: AxisTitles(
-          sideTitles: SideTitles(
-            showTitles: true,
-            interval: 1,
-            getTitlesWidget: leftTitleWidgets,
-            reservedSize: 30,
-          ),
-        ),
-      ),
-      borderData: FlBorderData(
-        show: false,
-      ),
-      minX: 0,
-      maxX: 11,
-      minY: 0,
-      maxY: 6,
-      lineBarsData: [
-        LineChartBarData(
-          spots: const [
-            FlSpot(0, 3),
-            FlSpot(2.6, 2),
-            FlSpot(4.9, 5),
-            FlSpot(6.8, 3.1),
-            FlSpot(8, 4),
-            FlSpot(9.5, 3),
-            FlSpot(11, 4),
-          ],
-          isCurved: true,
-          gradient: LinearGradient(
-            colors: gradientColors,
-          ),
-          barWidth: 5,
-          isStrokeCapRound: false,
-          dotData: const FlDotData(
-            show: false,
-          ),
-          belowBarData: BarAreaData(
-            show: true,
-            gradient: LinearGradient(
-              colors: gradientColors
-                  .map((color) => color.withOpacity(0.3))
+    final peak = totals.reduce((a, b) => math.max(a, b));
+    final raw = peak > 0 ? peak / 4 : 100.0;
+    final magnitude =
+        math.pow(10, (math.log(raw) / math.ln10).floor()).toDouble();
+    final normalized = raw / magnitude;
+    final interval = magnitude *
+        (normalized <= 1
+            ? 1
+            : normalized <= 2
+                ? 2
+                : normalized <= 5
+                    ? 5
+                    : 10);
+    final maxY = peak > 0 ? (peak / interval).ceil() * interval : interval * 4;
+    final colors = [kMainColor, kMainColor.withOpacity(0.5)];
+    const style =
+        TextStyle(fontSize: 10, color: kGrey, fontWeight: FontWeight.w500);
+    return AspectRatio(
+        aspectRatio: 1.70,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 12, 18, 12),
+          child: LineChart(LineChartData(
+            minX: 0,
+            maxX: 11,
+            minY: 0,
+            maxY: maxY,
+            gridData: FlGridData(
+                show: true,
+                drawVerticalLine: false,
+                horizontalInterval: interval),
+            borderData: FlBorderData(show: false),
+            titlesData: FlTitlesData(
+              topTitles:
+                  const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+              rightTitles:
+                  const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+              leftTitles: AxisTitles(
+                  sideTitles: SideTitles(
+                      showTitles: true,
+                      reservedSize: 55,
+                      interval: interval,
+                      getTitlesWidget: (value, meta) => Text(
+                          NumberFormat.compact().format(value),
+                          style: style))),
+              bottomTitles: AxisTitles(
+                  sideTitles: SideTitles(
+                      showTitles: true,
+                      reservedSize: 30,
+                      interval: 1,
+                      getTitlesWidget: (value, meta) {
+                        final i = value.toInt();
+                        if (![0, 2, 5, 8, 11].contains(i))
+                          return const SizedBox.shrink();
+                        return SideTitleWidget(
+                            meta: meta,
+                            child: Text(
+                                DateFormat.MMM()
+                                    .format(DateTime(year, i + 1))
+                                    .toUpperCase(),
+                                style: style));
+                      })),
+            ),
+            lineTouchData: LineTouchData(
+                touchTooltipData: LineTouchTooltipData(
+              fitInsideHorizontally: true,
+              fitInsideVertically: true,
+              getTooltipItems: (spots) => spots
+                  .map((spot) => LineTooltipItem(
+                      '${DateFormat.MMMM().format(DateTime(year, spot.x.toInt() + 1))}\n${CurrencyFormatter.format(spot.y)}',
+                      const TextStyle(
+                          color: Colors.white, fontWeight: FontWeight.bold)))
                   .toList(),
-            ),
-          ),
-        ),
-      ],
-    );
+            )),
+            lineBarsData: [
+              LineChartBarData(
+                spots:
+                    List.generate(12, (i) => FlSpot(i.toDouble(), totals[i])),
+                isCurved: true,
+                preventCurveOverShooting: true,
+                gradient: LinearGradient(colors: colors),
+                barWidth: 5,
+                isStrokeCapRound: true,
+                dotData: const FlDotData(show: false),
+                belowBarData: BarAreaData(
+                    show: true,
+                    gradient: LinearGradient(
+                        colors:
+                            colors.map((c) => c.withOpacity(0.3)).toList())),
+              )
+            ],
+          )),
+        ));
   }
 }

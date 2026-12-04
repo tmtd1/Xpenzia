@@ -1,4 +1,3 @@
-
 import 'package:expenz/models/expence_model.dart';
 import 'package:expenz/models/income_model.dart';
 import 'package:expenz/utils/colors.dart';
@@ -10,161 +9,80 @@ import 'package:flutter/material.dart';
 class BudgetScreen extends StatefulWidget {
   final Map<ExpenseCategory, double> expenseCategoryTotals;
   final Map<IncomeCategory, double> incomeCategoryTotals;
-
-  const BudgetScreen({
-    super.key,
-    required this.expenseCategoryTotals,
-    required this.incomeCategoryTotals,
-  });
-
+  const BudgetScreen(
+      {super.key,
+      required this.expenseCategoryTotals,
+      required this.incomeCategoryTotals});
   @override
   State<BudgetScreen> createState() => _BudgetScreenState();
 }
 
 class _BudgetScreenState extends State<BudgetScreen> {
   int _selected = 0;
-
-  Color getCategoryColor(dynamic category) {
-    if (category is ExpenseCategory) {
-      return expenseCategoryColors[category]!;
-    } else {
-      return incomeCategoryColors[category]!;
-    }
-  }
-
+  Color getCategoryColor(Enum category) => category is ExpenseCategory
+      ? expenseCategoryColors[category] ?? kMainColor
+      : incomeCategoryColors[category as IncomeCategory] ?? kMainColor;
+  Widget selector(String title, int index, Color color) => Expanded(
+          child: GestureDetector(
+        onTap: () => setState(() => _selected = index),
+        child: Container(
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(100),
+                color: _selected == index ? color : kWhite),
+            child: Text(title,
+                style: TextStyle(
+                    color: _selected == index ? kWhite : kBlack,
+                    fontWeight: FontWeight.w500,
+                    fontSize: 16))),
+      ));
   @override
   Widget build(BuildContext context) {
-    final data = _selected == 0
-        ? widget.expenseCategoryTotals
-        : widget.incomeCategoryTotals;
-
+    final Map<Enum, double> data = _selected == 0
+        ? {...widget.expenseCategoryTotals}
+        : {...widget.incomeCategoryTotals};
     final totalAmount = data.values.fold<double>(
-      0,
-      (sum, value) => sum + value,
-    );
-
+        0, (sum, value) => sum + (value.isFinite && value > 0 ? value : 0));
     return Scaffold(
       appBar: AppBar(
-        centerTitle: true,
-        title: const Text(
-          "Financial Report",
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w600,
-            color: kBlack,
-          ),
-        ),
-      ),
+          centerTitle: true,
+          title: const Text('Financial Report',
+              style: TextStyle(
+                  fontSize: 18, fontWeight: FontWeight.w600, color: kBlack))),
       body: SafeArea(
-        child: SingleChildScrollView(
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: kDefalutPadding,
-                  vertical: kDefalutPadding / 2,
-                ),
-                child: Container(
-                  height: 50,
-                  padding: const EdgeInsets.all(4),
-                  decoration: BoxDecoration(
+          child: SingleChildScrollView(
+              child: Column(children: [
+        Padding(
+            padding: const EdgeInsets.symmetric(
+                horizontal: kDefalutPadding, vertical: kDefalutPadding / 2),
+            child: Container(
+                height: 50,
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(100),
                     color: kWhite,
                     boxShadow: [
-                      BoxShadow(
-                        color: kBlack.withOpacity(0.1),
-                        blurRadius: 20,
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: GestureDetector(
-                          onTap: () {
-                            setState(() {
-                              _selected = 0;
-                            });
-                          },
-                          child: Container(
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(100),
-                              color: _selected == 0 ? kRed : kWhite,
-                            ),
-                            child: Text(
-                              "Expense",
-                              style: TextStyle(
-                                color: _selected == 0 ? kWhite : kBlack,
-                                fontWeight: FontWeight.w500,
-                                fontSize: 16,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      Expanded(
-                        child: GestureDetector(
-                          onTap: () {
-                            setState(() {
-                              _selected = 1;
-                            });
-                          },
-                          child: Container(
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(100),
-                              color: _selected == 1 ? kGreen : kWhite,
-                            ),
-                            child: Text(
-                              "Income",
-                              style: TextStyle(
-                                color: _selected == 1 ? kWhite : kBlack,
-                                fontWeight: FontWeight.w500,
-                                fontSize: 16,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 20),
-
-              // Pie chart
-              Chart(
-                expenseCategoryTotals: widget.expenseCategoryTotals,
-                incomeCategoryTotals: widget.incomeCategoryTotals,
-                isExpense: _selected == 0,
-              ),
-
-              const SizedBox(height: 30),
-
-              // List of categories
-              ListView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: data.length,
-                itemBuilder: (context, index) {
-                  final category = data.keys.elementAt(index);
-                  final total = data.values.elementAt(index);
-
-                  return CategoryCard(
-                    title: category.name,
-                    amount: total,
-                    totalAmount: totalAmount,
-                    progressColor: getCategoryColor(category),
-                    isExpense: _selected == 0,
-                  );
-                },
-              ),
-            ],
-          ),
-        ),
-      ),
+                      BoxShadow(color: kBlack.withOpacity(0.1), blurRadius: 20)
+                    ]),
+                child: Row(children: [
+                  selector('Expense', 0, kRed),
+                  selector('Income', 1, kGreen)
+                ]))),
+        const SizedBox(height: 20),
+        Chart(
+            expenseCategoryTotals: widget.expenseCategoryTotals,
+            incomeCategoryTotals: widget.incomeCategoryTotals,
+            isExpense: _selected == 0),
+        const SizedBox(height: 30),
+        for (final entry in data.entries)
+          CategoryCard(
+              title: entry.key.name,
+              amount:
+                  entry.value.isFinite && entry.value > 0 ? entry.value : 0.0,
+              totalAmount: totalAmount,
+              progressColor: getCategoryColor(entry.key),
+              isExpense: _selected == 0),
+      ]))),
     );
   }
 }
