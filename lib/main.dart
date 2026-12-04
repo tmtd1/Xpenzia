@@ -1,11 +1,18 @@
-import 'package:expenz/services/user_details_service.dart';
-import 'package:expenz/widgets/wrapper.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter/material.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'firebase_options.dart';
+import 'package:expenz/widgets/wrapper.dart'; // Replace 'expenz' with your actual package name if different
 
 void main() async {
+  // Ensure that Flutter widget binding is initialized before calling native platform channels
   WidgetsFlutterBinding.ensureInitialized();
-  await SharedPreferences.getInstance();
+
+  // Initialize Firebase with platform-specific configuration options
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
+
+  // Launch the root application widget
   runApp(const MyApp());
 }
 
@@ -14,22 +21,14 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder(
-      future: UserService.checkUsername(),
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const CircularProgressIndicator();
-        } else {
-          bool hasUsername = snapshot.data ?? false;
-          return MaterialApp(
-            debugShowCheckedModeBanner: false,
-            theme: ThemeData(fontFamily: "Inter"),
-            home: Wrapper(
-              showMainScreen: hasUsername,
-            ),
-          );
-        }
-      },
+    return MaterialApp(
+      title: 'Xpenzia',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        fontFamily: 'Inter', // Default application font family
+      ),
+      // Wrapper widget checks authentication state and routes to the appropriate screen
+      home: const Wrapper(),
     );
   }
 }
