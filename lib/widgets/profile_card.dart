@@ -1,4 +1,3 @@
-import 'package:expenz/utils/colors.dart';
 import 'package:expenz/utils/constants.dart';
 import 'package:flutter/material.dart';
 
@@ -6,21 +5,23 @@ class ProfileCard extends StatelessWidget {
   final IconData icon;
   final String title;
   final Color color;
+  final VoidCallback? onTap;
   const ProfileCard({
     super.key,
     required this.icon,
     required this.title,
     required this.color,
+    this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return InkWell(onTap: onTap, borderRadius: BorderRadius.circular(10), child: Container(
       margin: const EdgeInsets.only(bottom: kDefalutPadding),
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(10),
-        color: kWhite,
+        color: Theme.of(context).cardColor,
         boxShadow: [
           BoxShadow(
             color: Colors.grey.withOpacity(0.2),
@@ -32,9 +33,9 @@ class ProfileCard extends StatelessWidget {
       ),
       child: Row(
         children: [
-          IconButton(
-            onPressed: () {},
-            icon: Container(
+          Padding(
+            padding: const EdgeInsets.all(8),
+            child: Container(
               width: 60,
               height: 60,
               decoration: BoxDecoration(
@@ -52,13 +53,13 @@ class ProfileCard extends StatelessWidget {
           Text(
             title,
             style: TextStyle(
-              color: kBlack.withOpacity(0.6),
+              color: Theme.of(context).colorScheme.onSurface,
               fontSize: 18,
               fontWeight: FontWeight.w600,
             ),
           ),
         ],
       ),
-    );
+    ));
   }
 }

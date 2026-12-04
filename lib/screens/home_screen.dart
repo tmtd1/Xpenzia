@@ -1,3 +1,7 @@
+import 'dart:io';
+import 'package:firebase_auth/firebase_auth.dart';
+import '../services/profile_image_service.dart';
+import '../services/profile_preferences.dart';
 import 'package:expenz/models/income_model.dart';
 import 'package:expenz/models/expence_model.dart';
 import 'package:expenz/services/user_details_service.dart';
@@ -21,6 +25,9 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   String username = '';
   String email = '';
+  File? _photo;
+  int _avatar = -1;
+  int _loadVersion = 0;
   double get totalIncome => widget.incomesList
       .fold<double>(0.0, (total, income) => total + income.amount);
   double get totalExpense => widget.expensesList
@@ -30,16 +37,53 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    UserService.getUserDetails().then((value) {
-      if (!mounted) return;
-      if (value['username'] != null && value['email'] != null) {
-        setState(() {
-          username = value['username']!;
-          email = value['email']!;
-        });
-      }
-    });
+    ProfileImageService.changes.addListener(_loadProfile);
+    _loadProfile();
   }
+
+  @override
+  void dispose() {
+    ProfileImageService.changes.removeListener(_loadProfile);
+    super.dispose();
+  }
+
+  Future<void> _loadProfile() async {
+    final version = ++_loadVersion;
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return;
+    bool isCurrent() => mounted && version == _loadVersion &&
+        FirebaseAuth.instance.currentUser?.uid == uid;
+    try {
+      final photo = await ProfileImageService.load(uid);
+      if (photo != null) await FileImage(photo).evict();
+      if (!isCurrent()) return;
+      setState(() => _photo = photo);
+      final details = await UserService.getUserDetails();
+      final preferences = await ProfilePreferences.load();
+      if (!isCurrent()) return;
+      setState(() {
+        username = details['username'] ?? '';
+        email = details['email'] ?? '';
+        _avatar = ProfilePreferences.parseAvatar(preferences['avatarIndex']);
+      });
+    } catch (e) {
+      debugPrint('Unable to refresh home profile: $e');
+    }
+  }
+
+  Widget _profileAvatar() {
+    if (_photo != null) {
+      return Image.file(_photo!, key: ValueKey(_loadVersion),
+          width: 50, height: 50, fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) => _defaultAvatar());
+    }
+    return _defaultAvatar();
+  }
+
+  Widget _defaultAvatar() => _avatar >= 0
+      ? CircleAvatar(radius: 25, child: Icon(ProfilePreferences.avatars[_avatar]))
+      : Image.asset('assets/images/user.jpg', width: 50, height: 50,
+          fit: BoxFit.cover);
 
   DateTime _transactionTime(Object transaction) {
     if (transaction is Income) return transaction.time;
@@ -76,8 +120,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             border: Border.all(color: kMainColor, width: 3)),
                         child: ClipRRect(
                             borderRadius: BorderRadius.circular(100),
-                            child: Image.asset('assets/images/user.jpg',
-                                width: 50, height: 50, fit: BoxFit.cover)),
+                            child: _profileAvatar()),
                       ),
                       const SizedBox(width: 10),
                       Expanded(

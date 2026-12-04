@@ -1,3 +1,10 @@
+import 'dart:io';
+import 'package:firebase_auth/firebase_auth.dart';
+import '../services/profile_image_service.dart';
+import '../services/profile_preferences.dart';
+import '../services/transaction_export.dart';
+import 'profile_settings_screen.dart';
+import 'wallet_screen.dart';
 import 'package:expenz/services/user_details_service.dart';
 import 'package:expenz/utils/colors.dart';
 import 'package:expenz/utils/constants.dart';
@@ -14,6 +21,9 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   String username = "";
   String email = "";
+  int _avatar = -1;
+  File? _photo;
+  bool _exporting = false;
 
   bool _isLoading = true;
   bool _isLoggingOut = false;
@@ -24,16 +34,40 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _loadUserDetails();
   }
 
+  Future<void> _openSettings() async {
+    final changed = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => ProfileSettingsScreen(username: username, avatar: _avatar, photo: _photo)));
+    if (mounted && changed == true) await _loadUserDetails();
+  }
+
+  Future<void> _exportData() async {
+    if (_exporting) return;
+    setState(() => _exporting = true);
+    try {
+      final saved = await TransactionExport.saveCsv();
+      if (mounted && saved) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Transactions exported.')));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Unable to export transactions. Try again.')));
+    } finally { if (mounted) setState(() => _exporting = false); }
+  }
+
   // Load user profile from Firestore
   Future<void> _loadUserDetails() async {
     try {
+      final uid = FirebaseAuth.instance.currentUser?.uid;
+      final photo = uid == null ? null : await ProfileImageService.load(uid);
+      if (!mounted || FirebaseAuth.instance.currentUser?.uid != uid) return;
+      if (photo != null) await FileImage(photo).evict();
+      if (!mounted) return;
+      setState(() => _photo = photo);
       final userDetails = await UserService.getUserDetails();
+      final preferences = await ProfilePreferences.load();
 
       if (!mounted) return;
 
       setState(() {
         username = userDetails['username'] ?? '';
         email = userDetails['email'] ?? '';
+        _avatar = ProfilePreferences.parseAvatar(preferences['avatarIndex']);
       });
     } catch (e) {
       if (!mounted) return;
@@ -191,7 +225,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(100),
-                        child: Image.asset(
+                        child: _photo != null ? Image.file(_photo!, width: 50, height: 50, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const CircleAvatar(radius: 25, child: Icon(Icons.person))) : _avatar >= 0 ? CircleAvatar(radius: 25, child: Icon(ProfilePreferences.avatars[_avatar])) : Image.asset(
                           "assets/images/user.jpg",
                           width: 50,
                           fit: BoxFit.cover,
@@ -225,7 +259,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                     const SizedBox(width: 12),
                     IconButton(
-                      onPressed: () {},
+                      onPressed: _openSettings,
                       icon: Container(
                         width: 50,
                         height: 50,
@@ -243,30 +277,29 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ],
                 ),
                 const SizedBox(height: 20),
-                const ProfileCard(
+                ProfileCard(
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WalletScreen())),
                   icon: Icons.wallet,
                   title: "My Wallet",
                   color: kMainColor,
                 ),
-                const ProfileCard(
+                ProfileCard(
+                  onTap: _openSettings,
                   icon: Icons.settings,
                   title: "Settings",
                   color: kMainColor,
                 ),
-                const ProfileCard(
+                ProfileCard(
+                  onTap: _exporting ? null : _exportData,
                   icon: Icons.download,
-                  title: "Export Data",
+                  title: _exporting ? "Exporting..." : "Export Data",
                   color: kMainColor,
                 ),
-                GestureDetector(
-                  onTap: () {
-                    _showBottomSheet(context);
-                  },
-                  child: const ProfileCard(
+                ProfileCard(
+                    onTap: () => _showBottomSheet(context),
                     icon: Icons.logout,
                     title: "Log Out",
                     color: kRed,
-                  ),
                 ),
               ],
             ),
