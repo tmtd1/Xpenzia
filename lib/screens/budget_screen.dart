@@ -29,10 +29,10 @@ class _BudgetScreenState extends State<BudgetScreen> {
             alignment: Alignment.center,
             decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(100),
-                color: _selected == index ? color : kWhite),
+                color: _selected == index ? color : Theme.of(context).cardColor),
             child: Text(title,
                 style: TextStyle(
-                    color: _selected == index ? kWhite : kBlack,
+                    color: _selected == index ? kWhite : Theme.of(context).colorScheme.onSurface,
                     fontWeight: FontWeight.w500,
                     fontSize: 16))),
       ));
@@ -48,7 +48,7 @@ class _BudgetScreenState extends State<BudgetScreen> {
           centerTitle: true,
           title: const Text('Financial Report',
               style: TextStyle(
-                  fontSize: 18, fontWeight: FontWeight.w600, color: kBlack))),
+                  fontSize: 18, fontWeight: FontWeight.w600))),
       body: SafeArea(
           child: SingleChildScrollView(
               child: Column(children: [
@@ -60,9 +60,9 @@ class _BudgetScreenState extends State<BudgetScreen> {
                 padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(100),
-                    color: kWhite,
+                    color: Theme.of(context).cardColor,
                     boxShadow: [
-                      BoxShadow(color: kBlack.withOpacity(0.1), blurRadius: 20)
+                      BoxShadow(color: kBlack.withOpacity(0.1), blurRadius: 8)
                     ]),
                 child: Row(children: [
                   selector('Expense', 0, kRed),

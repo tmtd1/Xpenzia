@@ -91,13 +91,13 @@ class _AddNewScreenState extends State<AddNewScreen> {
             vertical: 12,
           ),
           decoration: BoxDecoration(
-            color: isSelected ? activeColor : kWhite,
+            color: isSelected ? activeColor : Theme.of(context).cardColor,
             borderRadius: BorderRadius.circular(100),
           ),
           child: Text(
             title,
             style: TextStyle(
-              color: isSelected ? kWhite : kBlack,
+              color: isSelected ? kWhite : Theme.of(context).colorScheme.onSurface,
               fontWeight: FontWeight.w500,
               fontSize: 16,
             ),
@@ -349,9 +349,9 @@ class _AddNewScreenState extends State<AddNewScreen> {
                 padding: const EdgeInsets.all(
                   kDefalutPadding,
                 ),
-                decoration: const BoxDecoration(
-                  color: kWhite,
-                  borderRadius: BorderRadius.only(
+                decoration: BoxDecoration(
+                  color: Theme.of(context).cardColor,
+                  borderRadius: const BorderRadius.only(
                     topLeft: Radius.circular(25),
                     topRight: Radius.circular(25),
                   ),

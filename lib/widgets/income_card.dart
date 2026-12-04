@@ -22,14 +22,14 @@ class IncomeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 20),
+      margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(10),
+          color: Theme.of(context).cardColor,
+          borderRadius: BorderRadius.circular(18),
           boxShadow: [
             BoxShadow(
-                color: Colors.grey.withOpacity(0.4),
+                color: Colors.black.withOpacity(0.05),
                 spreadRadius: 1,
                 blurRadius: 10,
                 offset: const Offset(0, 1))
@@ -52,10 +52,10 @@ class IncomeCard extends StatelessWidget {
                 Text(title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w500,
-                        color: Colors.black)),
+                    style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: Theme.of(context).colorScheme.onSurface)),
                 Text(DateFormat.yMMMd().format(date),
                     style: const TextStyle(fontSize: 14, color: Colors.grey)),
               ])),

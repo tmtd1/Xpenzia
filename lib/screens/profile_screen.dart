@@ -126,7 +126,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (_isLoggingOut) return;
 
     final confirmed = await showModalBottomSheet<bool>(
-      backgroundColor: kLightGrey,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       context: context,
       builder: (sheetContext) {
         return Container(

@@ -45,7 +45,7 @@ class _ChartState extends State<Chart> {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-          color: Colors.white, borderRadius: BorderRadius.circular(16)),
+          color: Theme.of(context).cardColor, borderRadius: BorderRadius.circular(16)),
       child: LayoutBuilder(builder: (context, constraints) {
         final outer = math.min(constraints.maxWidth, constraints.maxHeight) / 2;
         final center = outer * 0.62;

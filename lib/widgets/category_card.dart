@@ -25,9 +25,9 @@ class CategoryCard extends StatelessWidget {
       padding: const EdgeInsets.all(kDefalutPadding),
       decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(15),
-          color: kWhite,
+          color: Theme.of(context).cardColor,
           boxShadow: [
-            BoxShadow(color: kBlack.withOpacity(0.1), blurRadius: 20)
+            BoxShadow(color: kBlack.withOpacity(0.05), blurRadius: 8)
           ]),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
@@ -46,12 +46,11 @@ class CategoryCard extends StatelessWidget {
                           Text(title,
                               style: const TextStyle(
                                   fontSize: 18,
-                                  fontWeight: FontWeight.w600,
-                                  color: kBlack)),
+                                  fontWeight: FontWeight.w600)),
                           const SizedBox(width: 10),
                           Text('${(progress * 100).toStringAsFixed(2)} %',
                               style:
-                                  const TextStyle(fontSize: 14, color: kBlack)),
+                                  const TextStyle(fontSize: 14)),
                         ])),
                   ))),
           const SizedBox(width: 8),
@@ -69,7 +68,7 @@ class CategoryCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(10),
             child: LinearProgressIndicator(
                 value: progress,
-                minHeight: 10,
+                minHeight: 8,
                 color: progressColor,
                 backgroundColor: progressColor.withOpacity(0.12))),
       ]),

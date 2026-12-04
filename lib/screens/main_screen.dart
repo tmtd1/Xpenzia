@@ -171,7 +171,7 @@ class _MainScreenState extends State<MainScreen> {
     return Scaffold(
       bottomNavigationBar: BottomNavigationBar(
         type: BottomNavigationBarType.fixed,
-        backgroundColor: kWhite,
+        backgroundColor: Theme.of(context).cardColor,
         selectedItemColor: kMainColor,
         unselectedItemColor: Colors.grey,
         selectedLabelStyle:
@@ -179,7 +179,7 @@ class _MainScreenState extends State<MainScreen> {
         unselectedLabelStyle:
             const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
         items: [
-          const BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Home'),
+          const BottomNavigationBarItem(icon: Icon(Icons.home_outlined), label: 'Home'),
           const BottomNavigationBarItem(
               icon: Icon(Icons.list_rounded), label: 'Transactions'),
           BottomNavigationBarItem(
@@ -190,9 +190,9 @@ class _MainScreenState extends State<MainScreen> {
                   child: const Icon(Icons.add, color: kWhite, size: 30)),
               label: ''),
           const BottomNavigationBarItem(
-              icon: Icon(Icons.rocket), label: 'Budget'),
+              icon: Icon(Icons.donut_large_outlined), label: 'Budget'),
           const BottomNavigationBarItem(
-              icon: Icon(Icons.person), label: 'Profile'),
+              icon: Icon(Icons.person_outline), label: 'Profile'),
         ],
         currentIndex: _selectedIndex,
         onTap: (index) {

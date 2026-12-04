@@ -1,4 +1,5 @@
 import 'dart:io';
+import '../utils/currency_formatter.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../services/profile_image_service.dart';
 import '../services/profile_preferences.dart';
@@ -104,7 +105,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(kDefalutPadding),
                 decoration: BoxDecoration(
-                  color: kMainColor.withOpacity(0.15),
+                  color: Theme.of(context).cardColor,
                   borderRadius: const BorderRadius.only(
                       bottomLeft: Radius.circular(30),
                       bottomRight: Radius.circular(30)),
@@ -128,7 +129,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
-                                  fontSize: 18, fontWeight: FontWeight.w500))),
+                                  fontSize: 20, fontWeight: FontWeight.w600))),
                       IconButton(
                           padding: EdgeInsets.zero,
                           constraints: const BoxConstraints(),
@@ -137,6 +138,22 @@ class _HomeScreenState extends State<HomeScreen> {
                               color: kMainColor, size: 30)),
                     ]),
                     const SizedBox(height: 25),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(24),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(colors: [Color(0xFF047857), Color(0xFF064E3B)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+                        borderRadius: BorderRadius.circular(24),
+                      ),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        const Row(children: [Icon(Icons.account_balance_wallet_outlined, color: Colors.white), SizedBox(width: 8), Text('Available balance', style: TextStyle(color: Colors.white))]),
+                        const SizedBox(height: 16),
+                        FittedBox(fit: BoxFit.scaleDown, child: Text(CurrencyFormatter.format(totalBalance), style: const TextStyle(color: Colors.white, fontSize: 32, fontWeight: FontWeight.w700))),
+                        const SizedBox(height: 8),
+                        const Text('All-time income minus expenses', style: TextStyle(color: Color(0xFFD1FAE5), fontSize: 12)),
+                      ]),
+                    ),
+                    const SizedBox(height: 14),
                     Row(children: [
                       Expanded(
                           child: IncomeExpenceChip(
@@ -162,7 +179,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     children: [
                       const Text('Spend Frequency',
                           style: TextStyle(
-                              fontSize: 18, fontWeight: FontWeight.w500)),
+                              fontSize: 20, fontWeight: FontWeight.w600)),
                       Text('Monthly expenses - ${DateTime.now().year}',
                           style: const TextStyle(fontSize: 13, color: kGrey)),
                       const SizedBox(height: 20),
@@ -177,7 +194,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     children: [
                       const Text('Recent Transactions',
                           style: TextStyle(
-                              fontSize: 18, fontWeight: FontWeight.w500)),
+                              fontSize: 20, fontWeight: FontWeight.w600)),
                       const SizedBox(height: 20),
                       if (transactions.isEmpty)
                         const Text(
