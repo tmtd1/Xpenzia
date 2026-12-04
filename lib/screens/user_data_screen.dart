@@ -3,7 +3,7 @@ import 'package:expenz/services/user_details_service.dart';
 import 'package:expenz/utils/colors.dart';
 import 'package:expenz/utils/constants.dart';
 import 'package:expenz/widgets/custum_button.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 class UserDataScreen extends StatefulWidget {
   const UserDataScreen({super.key});
@@ -13,10 +13,10 @@ class UserDataScreen extends StatefulWidget {
 }
 
 class _UserDataScreenState extends State<UserDataScreen> {
-  //form Key for the form validations
+  // Form Key for the form validations
   final _formKey = GlobalKey<FormState>();
 
-  //controllers for save the states in the inputs
+  // Controllers to save the states in the inputs
   final TextEditingController _usernameController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordContorller = TextEditingController();
@@ -24,6 +24,16 @@ class _UserDataScreenState extends State<UserDataScreen> {
       TextEditingController();
 
   bool _rememberMe = false;
+  bool _isLoading = false;
+
+  @override
+  void dispose() {
+    _usernameController.dispose();
+    _emailController.dispose();
+    _passwordContorller.dispose();
+    _confirmPasswordContorller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -53,8 +63,7 @@ class _UserDataScreenState extends State<UserDataScreen> {
                       TextFormField(
                         controller: _usernameController,
                         validator: (value) {
-                          //check weather the username is entered
-                          if (value!.isEmpty) {
+                          if (value == null || value.trim().isEmpty) {
                             return "Please Enter Your Name";
                           }
                           return null;
@@ -75,8 +84,9 @@ class _UserDataScreenState extends State<UserDataScreen> {
                       ),
                       TextFormField(
                         controller: _emailController,
+                        keyboardType: TextInputType.emailAddress,
                         validator: (value) {
-                          if (value!.isEmpty) {
+                          if (value == null || value.trim().isEmpty) {
                             return "Please Enter Your Email";
                           }
                           return null;
@@ -99,8 +109,11 @@ class _UserDataScreenState extends State<UserDataScreen> {
                         controller: _passwordContorller,
                         obscureText: true,
                         validator: (value) {
-                          if (value!.isEmpty) {
+                          if (value == null || value.isEmpty) {
                             return "Please Enter A Valid Password";
+                          }
+                          if (value.length < 6) {
+                            return "Password must be at least 6 characters";
                           }
                           return null;
                         },
@@ -122,8 +135,8 @@ class _UserDataScreenState extends State<UserDataScreen> {
                         controller: _confirmPasswordContorller,
                         obscureText: true,
                         validator: (value) {
-                          if (value!.isEmpty) {
-                            return "Please Enter A Valid Password";
+                          if (value == null || value.isEmpty) {
+                            return "Please Confirm Your Password";
                           }
                           return null;
                         },
@@ -167,33 +180,58 @@ class _UserDataScreenState extends State<UserDataScreen> {
                       const SizedBox(
                         height: 30,
                       ),
-                      GestureDetector(
-                        onTap: () async {
-                          if (_formKey.currentState!.validate()) {
-                            // Form is valid, process data
-                            String username = _usernameController.text;
-                            String email = _emailController.text;
-                            String password = _passwordContorller.text;
-                            String confirmPassword =
-                                _confirmPasswordContorller.text;
-                            //store the user details in shared preferences
-                            await UserService.storeUserDetails(username, email,
-                                password, confirmPassword, context);
-
-                            //Navigate to the Home screen
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => const MainScreen(),
+                      _isLoading
+                          ? const Center(
+                              child: CircularProgressIndicator(
+                                color: kMainColor,
                               ),
-                            );
-                          }
-                        },
-                        child: const CustumButton(
-                          buttonName: "Next",
-                          buttonColor: kMainColor,
-                        ),
-                      ),
+                            )
+                          : GestureDetector(
+                              onTap: () async {
+                                if (_formKey.currentState!.validate()) {
+                                  setState(() {
+                                    _isLoading = true;
+                                  });
+
+                                  String username = _usernameController.text;
+                                  String email = _emailController.text;
+                                  String password = _passwordContorller.text;
+                                  String confirmPassword =
+                                      _confirmPasswordContorller.text;
+
+                                  // Store user in Firebase Auth & Firestore
+                                  bool isSuccess =
+                                      await UserService.storeUserDetails(
+                                    username,
+                                    email,
+                                    password,
+                                    confirmPassword,
+                                    context,
+                                  );
+
+                                  if (!mounted) return;
+
+                                  setState(() {
+                                    _isLoading = false;
+                                  });
+
+                                  // Navigate to MainScreen only if registration succeeded
+                                  if (isSuccess) {
+                                    Navigator.pushReplacement(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (context) =>
+                                            const MainScreen(),
+                                      ),
+                                    );
+                                  }
+                                }
+                              },
+                              child: const CustumButton(
+                                buttonName: "Next",
+                                buttonColor: kMainColor,
+                              ),
+                            ),
                     ],
                   ),
                 ),
