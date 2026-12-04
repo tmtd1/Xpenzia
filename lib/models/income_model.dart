@@ -7,6 +7,7 @@ enum IncomeCategory {
   salary,
   passive,
   sales,
+  other,
 }
 
 // Category images
@@ -15,6 +16,7 @@ final Map<IncomeCategory, String> incomeCategoryImages = {
   IncomeCategory.passive: "assets/images/car.png",
   IncomeCategory.sales: "assets/images/health.png",
   IncomeCategory.salary: "assets/images/salary.png",
+  IncomeCategory.other: "assets/images/income.png",
 };
 
 // Category colors
@@ -23,6 +25,7 @@ final Map<IncomeCategory, Color> incomeCategoryColors = {
   IncomeCategory.passive: const Color(0xFF81C784),
   IncomeCategory.sales: const Color(0xFF64B5F6),
   IncomeCategory.salary: const Color(0xFFFFD54F),
+  IncomeCategory.other: const Color(0xFF90A4AE),
 };
 
 final class Income {

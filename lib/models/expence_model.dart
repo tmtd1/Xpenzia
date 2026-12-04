@@ -7,6 +7,7 @@ enum ExpenseCategory {
   health,
   shopping,
   subscription,
+  other,
 }
 
 // Category images
@@ -16,6 +17,7 @@ final Map<ExpenseCategory, String> expenseCategoryImages = {
   ExpenseCategory.health: "assets/images/health.png",
   ExpenseCategory.shopping: "assets/images/bag.png",
   ExpenseCategory.subscription: "assets/images/bill.png",
+  ExpenseCategory.other: "assets/images/expense.png",
 };
 
 // Category colors
@@ -25,6 +27,7 @@ final Map<ExpenseCategory, Color> expenseCategoryColors = {
   ExpenseCategory.health: const Color(0xFF64B5F6),
   ExpenseCategory.shopping: const Color(0xFFFFD54F),
   ExpenseCategory.subscription: const Color(0xFF9575CD),
+  ExpenseCategory.other: const Color(0xFF90A4AE),
 };
 
 final class Expense {
